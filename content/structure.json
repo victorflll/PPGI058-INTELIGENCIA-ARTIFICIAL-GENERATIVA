@@ -118,24 +118,61 @@
     {
       "name": "LLMs in Production",
       "slug": "llms-in-production",
-      "description": "Running LLMs in production, starting from the first step of the deploy: a model running locally and served through an OpenAI-compatible API.",
+      "description": "Running LLMs in production, starting from the first step of the deploy: a model running locally with LM Studio and served through an OpenAI-compatible API, the same format used by production inference servers.",
       "children": [
         {
-          "name": "Local LLMs with LM Studio",
-          "slug": "local-llms",
-          "description": "The first step of the deploy: running an LLM on a laptop with LM Studio, the llama.cpp engine and GGUF quantization, what fits in 8 GB of VRAM, and turning the model into an OpenAI-compatible API.",
+          "name": "Theory",
+          "slug": "theory",
+          "description": "The concepts behind running an LLM locally, following the presentation slides: LM Studio and the llama.cpp engine, inference and quantization, what fits in 8 GB of VRAM, and how the local model becomes an API on the way to production.",
           "children": [
             {
-              "name": "Theory",
-              "slug": "theory",
-              "description": "LM Studio and the engine underneath (llama.cpp, GGUF), token-by-token inference and tok/s, quantization, VRAM and GPU offload, MoE, use cases, the local server and the base_url switch, and local vs. production.",
-              "markdown": "llms-in-production/local-llms/theory.md"
+              "name": "Overview",
+              "slug": "overview",
+              "description": "The deploy ladder, the roadmap of this section, and the presentation slides.",
+              "markdown": "llms-in-production/theory/overview.md"
             },
             {
-              "name": "Live demo",
-              "slug": "demo",
-              "description": "Step by step of the live demo: loading Qwen3.5-9B on the GPU, summarizing a document offline, reading a chart with Gemma 4 12B, and calling the model through the local API with curl and Python.",
-              "markdown": "llms-in-production/local-llms/demo.md"
+              "name": "LM Studio and the engine",
+              "slug": "lm-studio-and-the-engine",
+              "description": "What LM Studio is, the llama.cpp/MLX runtime and the GGUF file, token-by-token inference (prefill, generation, KV cache, tok/s), and quantization from FP16 to Q4_K_M.",
+              "markdown": "llms-in-production/theory/01-lm-studio-and-the-engine.md"
+            },
+            {
+              "name": "What fits on a laptop",
+              "slug": "what-fits-on-a-laptop",
+              "description": "The 8 GB VRAM rule of thumb, GPU offload, which models fit, Mixture of Experts, why run locally, and which tasks fit which model.",
+              "markdown": "llms-in-production/theory/02-what-fits-on-a-laptop.md"
+            },
+            {
+              "name": "From chat to API",
+              "slug": "from-chat-to-api",
+              "description": "The LM Studio local server, OpenAI-format endpoints, the base_url switch from local to production, local vs. production, limitations, and common questions.",
+              "markdown": "llms-in-production/theory/03-from-chat-to-api.md"
+            }
+          ]
+        },
+        {
+          "name": "Practice",
+          "slug": "practice",
+          "description": "The live demo, step by step: running a model on the laptop GPU, offline and with images, and then serving the same model as an OpenAI-compatible API.",
+          "children": [
+            {
+              "name": "Demo setup",
+              "slug": "setup",
+              "description": "Map of the demo, how to install LM Studio and the models, what to check before class, the fallback plan, and the sample document.",
+              "markdown": "llms-in-production/practice/setup.md"
+            },
+            {
+              "name": "01 · Running a model locally",
+              "slug": "running-a-model-locally",
+              "description": "Quantizations in the catalog, Qwen3.5-9B on the GPU with tok/s and VRAM, summarizing and extracting JSON from a document offline, and reading a chart with Gemma 4 12B.",
+              "markdown": "llms-in-production/practice/01-running-a-model-locally.md"
+            },
+            {
+              "name": "02 · The model as an API",
+              "slug": "the-model-as-an-api",
+              "description": "Starting the LM Studio server, calling it with curl, and a standard-library Python client whose only link to the laptop is BASE_URL.",
+              "markdown": "llms-in-production/practice/02-the-model-as-an-api.md"
             }
           ]
         },
