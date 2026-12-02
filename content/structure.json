@@ -353,6 +353,37 @@
           ]
         },
         {
+          "name": "Ollama + Open WebUI no Railway",
+          "slug": "ollama-railway",
+          "description": "Implantação de LLM em produção na nuvem PaaS (CPU), isolamento de rede privada, sintonia fina de concorrência e análise de custos reais.",
+          "children": [
+            {
+              "name": "1. Arquitetura e Fundamentos",
+              "slug": "arquitetura",
+              "description": "Self-hosting vs. APIs fechadas, formato GGUF, escolha do llama3.2:1b e topologia segura no Railway.",
+              "markdown": "content/llms-in-production/ollama-railway/01-arquitetura.md"
+            },
+            {
+              "name": "2. Guia de Implantação",
+              "slug": "implantacao-railway",
+              "description": "Passo a passo completo para subir o Ollama e o Open WebUI com volumes persistentes e rede privada.",
+              "markdown": "content/llms-in-production/ollama-railway/02-implantacao-railway.md"
+            },
+            {
+              "name": "3. Concorrência e Tuning em CPU",
+              "slug": "concorrencia-tuning",
+              "description": "Gargalo de memória, KV Cache, as 4 variáveis críticas do Ollama e benchmark multi-usuário.",
+              "markdown": "content/llms-in-production/ollama-railway/03-concorrencia-tuning.md"
+            },
+            {
+              "name": "4. Custos Reais e Troubleshooting",
+              "slug": "custos-troubleshooting",
+              "description": "Métricas reais de faturamento no Railway, diagnóstico de OOM/Throttling e perguntas frequentes.",
+              "markdown": "content/llms-in-production/ollama-railway/04-custos-troubleshooting.md"
+            }
+          ]
+        },
+        {
           "name": "Group team",
           "slug": "team",
           "description": "The members of the LLMs in Production group.",
