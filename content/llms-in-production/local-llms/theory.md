@@ -9,8 +9,6 @@ flowchart LR
 
 This part covers the first step and a piece of the second: what LM Studio is and the engine underneath, which models fit on an ordinary machine, what a local LLM is good for, and how it becomes an API. The rest of the group picks up from the server onwards.
 
-> **Part 1 of 4.** This is the only part of the LLMs in Production group published so far; the other three parts will be added by their authors.
-
 ## Presentation slides
 
 The slides were presented in Portuguese.

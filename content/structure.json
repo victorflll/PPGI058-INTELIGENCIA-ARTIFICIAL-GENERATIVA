@@ -118,12 +118,12 @@
     {
       "name": "LLMs in Production",
       "slug": "llms-in-production",
-      "description": "Running LLMs in production, starting from the first step of the deploy: a model running locally and served through an OpenAI-compatible API. Progress: 1 of 4 parts published (Part 1 · Local LLMs with LM Studio); the other three parts are still to be added by the group.",
+      "description": "Running LLMs in production, starting from the first step of the deploy: a model running locally and served through an OpenAI-compatible API.",
       "children": [
         {
-          "name": "Part 1 · Local LLMs with LM Studio",
+          "name": "Local LLMs with LM Studio",
           "slug": "local-llms",
-          "description": "Part 1 of 4. The first step of the deploy: running an LLM on a laptop with LM Studio, the llama.cpp engine and GGUF quantization, what fits in 8 GB of VRAM, and turning the model into an OpenAI-compatible API.",
+          "description": "The first step of the deploy: running an LLM on a laptop with LM Studio, the llama.cpp engine and GGUF quantization, what fits in 8 GB of VRAM, and turning the model into an OpenAI-compatible API.",
           "children": [
             {
               "name": "Theory",
@@ -142,7 +142,7 @@
         {
           "name": "Group team",
           "slug": "team",
-          "description": "The members of the LLMs in Production group (1 of 4 parts published so far).",
+          "description": "The members of the LLMs in Production group.",
           "markdown": "llms-in-production/team/team.md"
         }
       ]
