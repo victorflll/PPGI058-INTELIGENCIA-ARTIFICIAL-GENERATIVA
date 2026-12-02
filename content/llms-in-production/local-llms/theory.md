@@ -9,15 +9,23 @@ flowchart LR
 
 This part covers the first step and a piece of the second: what LM Studio is and the engine underneath, which models fit on an ordinary machine, what a local LLM is good for, and how it becomes an API. The rest of the group picks up from the server onwards.
 
+> **Part 1 of 4.** This is the only part of the LLMs in Production group published so far; the other three parts will be added by their authors.
+
+## Presentation slides
+
+The slides were presented in Portuguese.
+
+[Local LLMs with LM Studio: the first step of deploy](pdfs/local-llms-with-lm-studio.pdf)
+
 ## What is LM Studio?
 
 A free desktop app (Windows, macOS, Linux) to **download, run and serve** LLMs on your own machine, with no account and no API key.
 
 | Piece | What it does |
 |---|---|
-| 🔎 Catalog | Searches and downloads models from Hugging Face |
-| 💬 Chat | Chatbot interface, with attachments |
-| 🔌 Server | API compatible with OpenAI's |
+| Catalog | Searches and downloads models from Hugging Face |
+| Chat | Chatbot interface, with attachments |
+| Server | API compatible with OpenAI's |
 | ⌨️ `lms` CLI | Everything from the terminal, without opening the UI |
 
 It hides the hard part: compiling a runtime, configuring the GPU, finding the right file. For a deploy-focused topic, the piece that matters most is the **server**.
@@ -28,10 +36,10 @@ LM Studio is the interface. The model is executed by an **inference runtime**:
 
 | Layer | What it is |
 |---|---|
-| 🖥️ LM Studio | UI, catalog, server, CLI |
-| ⚙️ llama.cpp (Windows/Linux) · MLX (Apple Silicon) | Open-source C/C++ runtime, with CUDA, Vulkan and CPU backends |
-| 📦 GGUF file | The model weights, already quantized, in a single file |
-| 🔩 Hardware | GPU (VRAM) + CPU (RAM) |
+| LM Studio | UI, catalog, server, CLI |
+| llama.cpp (Windows/Linux) · MLX (Apple Silicon) | Open-source C/C++ runtime, with CUDA, Vulkan and CPU backends |
+| GGUF file | The model weights, already quantized, in a single file |
+| Hardware | GPU (VRAM) + CPU (RAM) |
 
 On the test machine, LM Studio installed llama.cpp in three flavors (CPU, CUDA for NVIDIA, and Vulkan) and picks the best one for the hardware. The same llama.cpp ships a `llama-server` used on real servers, which is the bridge to production.
 
@@ -68,9 +76,9 @@ The test machine is an ordinary gaming laptop, not a server:
 
 | Component | Spec |
 |---|---|
-| 🎮 GPU | RTX 4060 Laptop, 8 GB of VRAM |
-| 🧠 RAM | 32 GB, shared with the system |
-| ⚙️ CPU | Intel Core Ultra 7 155H, 22 threads |
+| GPU | RTX 4060 Laptop, 8 GB of VRAM |
+| RAM | 32 GB, shared with the system |
+| CPU | Intel Core Ultra 7 155H, 22 threads |
 
 **Rule of thumb:** if the model fits entirely in VRAM, it is fast. If it doesn't, LM Studio does **GPU offload**: some layers on the GPU, the rest on the CPU. It works, but it is slower. Always leave ~1 GB of VRAM free for the KV cache and the system.
 
@@ -78,15 +86,15 @@ Models downloaded locally, all in 4 bits:
 
 | Model | Size | Fits in 8 GB of VRAM? |
 |---|---|---|
-| Ministral 3 · 3B | 2.1 GB | ✅ yes |
-| Nemotron · 4B | 2.8 GB | ✅ yes |
-| Qwen3.5 · 9B | 5.6 GB | ✅ yes |
-| Gemma 4 · 12B 👁️ | 7.0 GB | ✅ at the limit (with a large context, part goes to RAM) |
-| Gemma 4 · 26B MoE | 16.8 GB | ⚠️ offload GPU + RAM |
-| GLM-4.7 · 30B MoE | 18.1 GB | ⚠️ offload GPU + RAM |
-| Nemotron · 30B MoE | 24.5 GB | ⚠️ offload GPU + RAM |
+| Ministral 3 · 3B | 2.1 GB | yes |
+| Nemotron · 4B | 2.8 GB | yes |
+| Qwen3.5 · 9B | 5.6 GB | yes |
+| Gemma 4 · 12B (multimodal) | 7.0 GB | at the limit (with a large context, part goes to RAM) |
+| Gemma 4 · 26B MoE | 16.8 GB | offload GPU + RAM |
+| GLM-4.7 · 30B MoE | 18.1 GB | offload GPU + RAM |
+| Nemotron · 30B MoE | 24.5 GB | offload GPU + RAM |
 
-👁️ = multimodal (understands images).
+Gemma 4 12B is multimodal: it also understands images.
 
 ![Downloaded models by size against the 8 GB VRAM limit](figures/models-chart.png)
 
@@ -103,21 +111,21 @@ It needs memory for all the weights, but computes like a small model, so it stay
 
 | Reason | Why it matters |
 |---|---|
-| 🔒 Privacy | Sensitive data (LGPD, health records, contracts) never leaves the machine |
-| 📴 Offline | Works without internet: field work, lab, airplane |
-| 💸 Zero cost per token | Once the hardware is paid for, usage has no marginal cost |
-| 🧪 Prototyping | Test the application before paying for cloud GPUs |
+| Privacy | Sensitive data (LGPD, health records, contracts) never leaves the machine |
+| Offline | Works without internet: field work, lab, airplane |
+| Zero cost per token | Once the hardware is paid for, usage has no marginal cost |
+| Prototyping | Test the application before paying for cloud GPUs |
 
 Use cases that are viable on a machine like this one:
 
 | Use | Local model |
 |---|---|
-| 💬 Chat, summarization, translation in Portuguese | Qwen3.5-9B |
-| 📄 Questions over documents (RAG) | Qwen3.5-9B + nomic-embed |
-| 👁️ Reading images, screenshots and charts | Gemma 4 12B |
-| 👨‍💻 Coding assistant in the editor | Qwen3.5-9B / GLM-4.7-Flash |
-| 🛠️ Agents with tool calling and MCP | Qwen3.5-9B / Nemotron |
-| ⚡ Batch classification and data extraction | Ministral 3B / Nemotron 4B |
+| Chat, summarization, translation in Portuguese | Qwen3.5-9B |
+| Questions over documents (RAG) | Qwen3.5-9B + nomic-embed |
+| Reading images, screenshots and charts | Gemma 4 12B |
+| ‍Coding assistant in the editor | Qwen3.5-9B / GLM-4.7-Flash |
+| Agents with tool calling and MCP | Qwen3.5-9B / Nemotron |
+| Batch classification and data extraction | Ministral 3B / Nemotron 4B |
 
 A small model for simple, repetitive tasks; a larger one for reasoning. That is the same cost decision made in production.
 
@@ -157,7 +165,7 @@ client = OpenAI(
 
 ## Towards production
 
-| | 💻 Local | 🚀 Production |
+| | Local | Production |
 |---|---|---|
 | Users | 1 | many at the same time |
 | Focus | latency | throughput (batching, queues) |
@@ -174,7 +182,7 @@ client = OpenAI(
 For study, prototyping and sensitive data, local use works well.
 
 > **Local is the first step of deploy.** The same model, the same format, the same API:
-> 💻 LM Studio → 🔌 `/v1/chat/completions` → 🚀 production server
+> LM Studio → `/v1/chat/completions` → production server
 
 ## Common questions
 
