@@ -113,7 +113,107 @@
     {
       "name": "Small Language Model",
       "slug": "small-language-model",
-      "description": "Small Language Models. Content to be published by the responsible group after their presentation."
+      "description": "Domain-Specific Small Language Models (SLMs), following Guglielmo Iozzia's book (Manning, 2026): foundations and LoRA specialization, inference mechanics and ONNX, quantization benchmarks, CPU profiling, multi-target deployment (cloud, laptop, Android), and local RAG.",
+      "children": [
+        {
+          "name": "Overview",
+          "slug": "overview",
+          "description": "Chapter-ordered roadmap of the SLM group's presentations, notebooks, and source repository.",
+          "markdown": "small-language-model/overview.md"
+        },
+        {
+          "name": "Chapters",
+          "slug": "chapters",
+          "description": "Presentations and hands-on experiments ordered by chapter of Domain-Specific Small Language Models (Iozzia, 2026).",
+          "children": [
+            {
+              "name": "Ch. 1–2 · SLMs & Domain Specialization",
+              "slug": "ch-01-02-slm-domain-specialization",
+              "description": "What SLMs are, Transformer families, cost structure, closed-LLM risks, transfer learning, RAG vs. fine-tuning, and LoRA specialization of BERTimbau in Portuguese.",
+              "markdown": "small-language-model/chapters/01-02-slm-domain-specialization.md"
+            },
+            {
+              "name": "Ch. 4–5 · Running Inference & ONNX",
+              "slug": "ch-04-05-inference-and-onnx",
+              "description": "Memory estimation, GPT-Neo 2.7B inference, KV cache, memory-bound vs. compute-bound diagnostics, batching, ONNX Runtime execution providers, graph optimization, and IOBinding.",
+              "markdown": "small-language-model/chapters/04-05-inference-and-onnx.md"
+            },
+            {
+              "name": "Ch. 6 & 9 · Quantization & Advanced Techniques",
+              "slug": "ch-06-09-quantization-and-advanced",
+              "description": "Controlled Qwen2.5-1.5B quantization benchmark (FP32, FP16, BF16, LLM.int8, NF4, GPTQ, GGUF Q8_0/Q5_K_M/Q4_K_M/Q2_K) plus FlexGen, SmoothQuant, and BitNet.",
+              "markdown": "small-language-model/chapters/06-09-quantization-and-advanced.md"
+            },
+            {
+              "name": "Ch. 11–12 · Deployment & Edge Serving",
+              "slug": "ch-11-12-deployment-and-edge",
+              "description": "Deploying Qwen2.5-0.5B-Instruct across three tiers: cloud microservice (ONNX Runtime + FastAPI + Docker), local laptop (GGUF + llama.cpp + Ollama + Open WebUI), and native Android (MLC LLM / Apache TVM + APK).",
+              "markdown": "small-language-model/chapters/11-12-deployment-and-edge.md"
+            },
+            {
+              "name": "Ch. 13 · Retrieval-Augmented Generation (RAG)",
+              "slug": "ch-13-rag",
+              "description": "End-to-end local RAG pipeline on a Portuguese scientific PDF using PyMuPDF, spaCy sentence chunking, multilingual-e5-base embeddings, LanceDB cosine search, and Llama-3.2-3B-Instruct Q4_K_M via llama-cpp-python.",
+              "markdown": "small-language-model/chapters/13-rag.md"
+            }
+          ]
+        },
+        {
+          "name": "Profiling SLMs (Ch. 7 & 10)",
+          "slug": "profiling",
+          "description": "Self-guided tutorial applying ONNX Runtime CPU profiling, Amdahl's Law, graph optimization, dynamic INT8 quantization, output validation, and post-book performance hypotheses to Qwen2.5-Coder-0.5B-Instruct.",
+          "children": [
+            {
+              "name": "Overview",
+              "slug": "overview",
+              "description": "Tutorial purpose, CPU setup and memory budget, runnable notebook link, experimental provenance, minimal profiling example, and module roadmap.",
+              "markdown": "small-language-model/practice/profiling/overview.md"
+            },
+            {
+              "name": "Measurement and profiling",
+              "slug": "measurement",
+              "description": "The Qwen2.5-Coder-0.5B-Instruct case, prefill vs. decode and KV cache, paired timing, ONNX Runtime profiler JSON parsing, and call frequency vs. accumulated cost.",
+              "markdown": "small-language-model/practice/profiling/measurement.md"
+            },
+            {
+              "name": "Graph optimization, INT8, and FP16",
+              "slug": "optimization",
+              "description": "Amdahl's Law, ORT_ENABLE_ALL operator fusions, dynamic INT8 quantization on MatMul, variance and dtype caveats, and the FP16 CPU Cast counterexample.",
+              "markdown": "small-language-model/practice/profiling/optimization.md"
+            },
+            {
+              "name": "Output validation and limits",
+              "slug": "validation",
+              "description": "Three-task functional and contract validation, observed 25 Nov 2026 results, AST plus subprocess containment vs. sandboxing, and benchmark limitations.",
+              "markdown": "small-language-model/practice/profiling/validation.md"
+            },
+            {
+              "name": "Beyond the book",
+              "slug": "beyond-the-book",
+              "description": "Testable hypotheses for the 5,885 to 2,581 node drop (1.01x), Roofline and FlashAttention, speculative decoding, 2026 hardware studies, and Pareto frontiers.",
+              "markdown": "small-language-model/practice/profiling/beyond-the-book.md"
+            },
+            {
+              "name": "Exercises",
+              "slug": "exercises",
+              "description": "Eight worked interpretation, calculation, experimental-design, and four-criterion Pareto exercises with collapsible solutions.",
+              "markdown": "small-language-model/practice/profiling/exercises.md"
+            },
+            {
+              "name": "Reference and glossary",
+              "slug": "reference",
+              "description": "Operational glossary, notebook section map, provenance boundaries, and primary references with publication dates.",
+              "markdown": "small-language-model/practice/profiling/reference.md"
+            }
+          ]
+        },
+        {
+          "name": "Group team",
+          "slug": "team",
+          "description": "Members of the Small Language Models group and their chapter contributions.",
+          "markdown": "small-language-model/team/team.md"
+        }
+      ]
     },
     {
       "name": "LLMs in Production",
@@ -194,7 +294,53 @@
     {
       "name": "Agentic Coding",
       "slug": "agentic-coding",
-      "description": "Agentic Coding. Content to be published by the responsible group after their presentation."
+      "description": "Coding with AI agents, following Eden Marco's Agentic Coding with Claude Code: the theory of chapters 1, 2 and 11 (context engineering, Claude Code's basic cycle and deep agents) and a hands-on comparison that builds the same app, HookHub, by vibe coding and with spec-driven design.",
+      "children": [
+        {
+          "name": "Theory",
+          "slug": "theory",
+          "description": "The concepts behind agentic coding, following chapters 1, 2 and 11 of the book: why an agent is much more than a prompt, how Claude Code manages context, the basic cycle of building a project with it, and what makes an agent deep.",
+          "children": [
+            {
+              "name": "Ch. 1 · Context engineering",
+              "slug": "context-engineering",
+              "description": "The agent harness, prompt vs. context engineering, why context grows and fails (poisoning, confusion, clash), Claude Code's four strategies (write, select, compress, isolate), and the Goldilocks zone for system prompts.",
+              "markdown": "agentic-coding/theory/01-context-engineering.md"
+            },
+            {
+              "name": "Ch. 2 · The gist of Claude Code",
+              "slug": "the-gist-of-claude-code",
+              "description": "The basic cycle: create the project, /init and CLAUDE.md, the permission system, MCP with Playwright, frontend memory context, and spec-driven design in plan mode to build HookHub.",
+              "markdown": "agentic-coding/theory/02-the-gist-of-claude-code.md"
+            },
+            {
+              "name": "Ch. 11 · Understanding deep agents",
+              "slug": "understanding-deep-agents",
+              "description": "Shallow (ReAct) vs. deep agents, why the innovation is in the harness, and the four pillars of a deep agent: a planning tool, subagents, a filesystem and a strong system prompt, in Claude Code and LangChain Deep Agents.",
+              "markdown": "agentic-coding/theory/11-understanding-deep-agents.md"
+            }
+          ]
+        },
+        {
+          "name": "Practice",
+          "slug": "practice",
+          "description": "The seminar demonstration: HookHub built twice with Claude Code, by vibe coding and with spec-driven design, with screenshots and a side-by-side comparison.",
+          "children": [
+            {
+              "name": "Vibe coding vs. spec-driven design",
+              "slug": "vibe-coding-vs-spec-driven-design",
+              "description": "One prompt vs. research, clarifying questions, a spec with acceptance criteria, a plan and tests: the same app, the same model, two very different results.",
+              "markdown": "agentic-coding/practice/vibe-coding-vs-spec-driven-design.md"
+            }
+          ]
+        },
+        {
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the Agentic Coding group.",
+          "markdown": "agentic-coding/team/team.md"
+        }
+      ]
     },
     {
       "name": "Generative Deep Learning",

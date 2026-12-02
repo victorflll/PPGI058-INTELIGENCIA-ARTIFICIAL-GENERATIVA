@@ -3,7 +3,7 @@
 Static, **zero-build** class wiki for *Generative AI* (PPGI058 · IC / UFAL).
 Each top-level section is one **group's topic** (Large Language Model, Small Language Model,
 LLMs in Production, Agentic Coding, Generative Deep Learning); groups fill in their own section
-after presenting. Only `large-language-model` has content so far; the others are empty
+after presenting. `large-language-model` and `agentic-coding` (Ch. 1, 2 and 11) have content so far; the others are empty
 section nodes (no `children`, no `markdown`), which render "Content coming soon."
 Each group's files live under `content/<group-slug>/`.
 Everything (content, UI strings, slugs, file names) is in **English**. The notebooks the
