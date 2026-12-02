@@ -118,7 +118,34 @@
     {
       "name": "LLMs in Production",
       "slug": "llms-in-production",
-      "description": "Running LLMs in production. Content to be published by the responsible group after their presentation."
+      "description": "Running LLMs in production, starting from the first step of the deploy: a model running locally and served through an OpenAI-compatible API.",
+      "children": [
+        {
+          "name": "Local LLMs with LM Studio",
+          "slug": "local-llms",
+          "description": "The first step of the deploy: running an LLM on a laptop with LM Studio, the llama.cpp engine and GGUF quantization, what fits in 8 GB of VRAM, and turning the model into an OpenAI-compatible API.",
+          "children": [
+            {
+              "name": "Theory",
+              "slug": "theory",
+              "description": "LM Studio and the engine underneath (llama.cpp, GGUF), token-by-token inference and tok/s, quantization, VRAM and GPU offload, MoE, use cases, the local server and the base_url switch, and local vs. production.",
+              "markdown": "llms-in-production/local-llms/theory.md"
+            },
+            {
+              "name": "Live demo",
+              "slug": "demo",
+              "description": "Step by step of the live demo: loading Qwen3.5-9B on the GPU, summarizing a document offline, reading a chart with Gemma 4 12B, and calling the model through the local API with curl and Python.",
+              "markdown": "llms-in-production/local-llms/demo.md"
+            }
+          ]
+        },
+        {
+          "name": "Group team",
+          "slug": "team",
+          "description": "The members of the LLMs in Production group.",
+          "markdown": "llms-in-production/team/team.md"
+        }
+      ]
     },
     {
       "name": "Agentic Coding",
