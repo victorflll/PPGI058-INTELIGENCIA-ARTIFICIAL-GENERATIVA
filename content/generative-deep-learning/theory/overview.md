@@ -38,7 +38,7 @@ flowchart LR
   IM --> GAN["GAN"]
 ```
 
-The **Interactive demos** section has three pages the group built for the presentation: a VAE latent-space lab, a normalizing-flow seminar and a diffusion lab, all running in the browser.
+The **Interactive demos** section has four pages the group built for the presentation: a VAE latent-space lab, a GAN lab that trains live, a normalizing-flow seminar and a diffusion lab, all running in the browser.
 
 ## How each family solves the same problem
 

@@ -128,3 +128,5 @@ After 30 epochs in the group's run, each column uses the same noise and only the
 | DCGAN | The adversarial game | Generates new images |
 | WGAN-GP | A free score with a slope limit instead of a probability | The loss follows quality; more stable training |
 | CGAN | A label as an extra input to both networks | You choose what to generate |
+
+> **In the demo:** the [GAN lab](../demos/gan-lab.md) trains a small GAN live in the browser on 2D points: watch the four phases of alternating training, make the discriminator dominate or the generator collapse onto a few modes, switch to Wasserstein + gradient penalty, and condition the generator on a label.

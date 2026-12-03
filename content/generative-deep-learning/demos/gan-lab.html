@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório Visual: Gerador vs. Discriminador (GANs, Cap. 4)</title>
+  <!-- Fontes são opcionais: sem internet o navegador usa a fonte do sistema. Nada mais é carregado de fora. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --void: #0b0f19; --card: #111827; --line: #1f2937; --line2: #374151;
+      --text: #f3f4f6; --muted: #9ca3af; --dim: #6b7280;
+      --sky: #38bdf8; --emerald: #10b981; --rose: #f43f5e; --amber: #f59e0b; --violet: #a855f7;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--void); color: var(--text); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.45; }
+    button { font-family: inherit; cursor: pointer; color: inherit; }
+    ::selection { background: rgba(56,189,248,.3); color: #bae6fd; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: var(--void); }
+    ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+
+    .mono { font-family: var(--mono); }
+    .hidden { display: none !important; }
+    .title-xs { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #d1d5db; }
+    .pill { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--void); border: 1px solid var(--line); color: var(--sky); white-space: nowrap; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,.35); }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .col { display: flex; flex-direction: column; }
+    .gap-sm { gap: 6px; } .gap-md { gap: 12px; }
+    .cG { color: var(--rose); } .cD { color: var(--amber); } .cR { color: var(--sky); }
+
+    /* Botões */
+    .btn { padding: 8px 12px; border-radius: 12px; background: var(--void); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: #d1d5db; transition: .15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:hover { background: #1f2937; color: #fff; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-sky { background: rgba(56,189,248,.15); border-color: rgba(56,189,248,.45); color: #7dd3fc; }
+    .btn-sky:hover { background: rgba(56,189,248,.28); color: #fff; }
+    .btn-em { background: rgba(16,185,129,.18); border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+    .btn-em:hover { background: rgba(16,185,129,.3); color: #fff; }
+    .btn-amber { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); color: #fcd34d; }
+    .chip { padding: 5px 9px; border-radius: 9px; background: var(--void); border: 1px solid var(--line); font-size: 11px; font-weight: 600; color: #d1d5db; transition: .15s; }
+    .chip:hover { background: #1f2937; color: #fff; }
+    .chip.on { background: rgba(56,189,248,.16); border-color: rgba(56,189,248,.55); color: #bae6fd; }
+    .seg { display: grid; gap: 8px; padding: 4px; border-radius: 12px; background: var(--void); border: 1px solid var(--line); }
+    .seg button { padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; font-size: 12px; font-weight: 700; color: var(--muted); transition: .15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .seg button:hover { color: #fff; }
+    .seg button.on-sky { background: rgba(56,189,248,.18); color: #bae6fd; border-color: rgba(56,189,248,.5); }
+    .seg button.on-em { background: rgba(16,185,129,.2); color: #a7f3d0; border-color: rgba(16,185,129,.5); }
+    .seg button.on-vio { background: rgba(168,85,247,.2); color: #e9d5ff; border-color: rgba(168,85,247,.5); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+    /* Switch */
+    .switch { width: 48px; height: 24px; border-radius: 999px; background: var(--void); border: 1px solid var(--line); padding: 2px; display: flex; align-items: center; flex: none; transition: .2s; }
+    .switch i { width: 18px; height: 18px; border-radius: 50%; background: #6b7280; transition: .2s; display: block; }
+    .switch[aria-checked="true"] { background: rgba(56,189,248,.3); border-color: var(--sky); }
+    .switch[aria-checked="true"] i { background: var(--sky); transform: translateX(24px); }
+    .switch:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* Sliders */
+    input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; width: 100%; margin: 6px 0; }
+    input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #1f2937, #334155); border: 1px solid var(--line); }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #f8fafc; border: 3px solid var(--sky); margin-top: -7px; box-shadow: 0 0 12px rgba(56,189,248,.7); }
+    input[type=range]::-moz-range-track { height: 8px; border-radius: 999px; background: #1f2937; border: 1px solid var(--line); }
+    input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #f8fafc; border: 3px solid var(--sky); }
+    .slider-label { font-size: 12px; font-weight: 600; color: #e5e7eb; }
+    .slider-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--sky); }
+
+    /* Layout */
+    header.top { width: 100%; border-bottom: 1px solid var(--line); background: rgba(17,24,39,.92); backdrop-filter: blur(8px); padding: 12px 16px; position: sticky; top: 0; z-index: 40; }
+    .container { width: 100%; max-width: 1600px; margin: 0 auto; }
+    main.grid { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    @media (min-width: 1024px) { main.grid { flex-direction: row; align-items: flex-start; } .left { width: 62%; } .right { width: 38%; } }
+    @media (min-width: 1024px) { .left { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; } }
+    .left, .right { width: 100%; }
+    .right { display: flex; flex-direction: column; gap: 14px; }
+    canvas { display: block; }
+
+    /* Faixa de fases */
+    .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .ph { padding: 7px 6px; border-radius: 10px; background: var(--void); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--dim); text-align: center; transition: .2s; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .ph b { font-family: var(--mono); width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line2); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+    .ph.on-G { background: rgba(244,63,94,.14); border-color: rgba(244,63,94,.65); color: #fecdd3; box-shadow: 0 0 14px rgba(244,63,94,.25); }
+    .ph.on-G b { background: var(--rose); border-color: var(--rose); color: #0b0f19; }
+    .ph.on-D { background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.65); color: #fde68a; box-shadow: 0 0 14px rgba(245,158,11,.25); }
+    .ph.on-D b { background: var(--amber); border-color: var(--amber); color: #0b0f19; }
+    .ph.cont { color: #cbd5e1; }
+    .phase-desc { margin-top: 8px; padding: 6px 12px; border-radius: 10px; background: var(--void); border: 1px solid var(--line); font-size: 12.5px; color: #e5e7eb; line-height: 1.45; min-height: 46px; }
+    .phase-desc b { color: #fff; }
+
+    /* Visualização */
+    .viz { display: flex; gap: 12px; margin: 8px 0 0; align-items: stretch; }
+    .canvas-wrap { position: relative; flex: 1; min-width: 0; min-height: 360px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--void); }
+    @media (min-width: 1024px) { .canvas-wrap { min-height: clamp(360px, calc(100vh - 520px), 640px); } }
+    #dataCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hud { position: absolute; pointer-events: none; }
+    .hud-box { padding: 6px 12px; border-radius: 12px; background: rgba(17,24,39,.92); border: 1px solid var(--line); font-size: 12px; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+    .side { width: 268px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+    .mini { background: var(--void); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; }
+    .mini h5 { margin: 0 0 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .mini .cap { font-size: 10px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
+    #zCanvas { width: 100%; height: 68px; }
+    #histCanvas { width: 100%; height: 78px; }
+    .lb { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; padding: 3px 8px; border-radius: 8px; border: 1px solid transparent; color: #9ca3af; transition: .2s; }
+    .lb + .lb { margin-top: 3px; }
+    .lb b { font-family: var(--mono); font-size: 12px; }
+    .lb.hotD { background: rgba(245,158,11,.13); border-color: rgba(245,158,11,.55); color: #fde68a; }
+    .lb.hotG { background: rgba(244,63,94,.13); border-color: rgba(244,63,94,.55); color: #fecdd3; }
+    @media (max-width: 1023px) { .viz { flex-direction: column; } .side { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+    .legend span.k { display: flex; align-items: flex-start; gap: 7px; }
+    .legend .sw { margin-top: 3px; flex: none; }
+    @media (max-width: 700px) { .legend { grid-template-columns: 1fr; } }
+
+    /* Diagrama de arquitetura (faixa) */
+    .arch-wrap { margin-top: 8px; padding: 6px 10px 2px; text-align: center; border: 1px solid var(--line); border-radius: 12px; background: var(--void); }
+    .arch-wrap svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; }
+    svg text { fill: #d1d5db; font-family: var(--sans); }
+    svg .t-title { font-weight: 800; font-size: 17px; letter-spacing: .04em; }
+    svg .t-sub { font-size: 13.5px; fill: #9ca3af; }
+    svg .t-tag { font-size: 14px; font-weight: 700; }
+    svg .nb { fill: #0f172a; stroke-width: 1.6; transition: .2s; }
+    svg .nb-G { stroke: #f43f5e; } svg .nb-D { stroke: #f59e0b; } svg .nb-R { stroke: #38bdf8; } svg .nb-Z { stroke: #6b7280; }
+    svg .nb-C { stroke: #a855f7; stroke-dasharray: 4 3; }
+    svg .net-G.active .nb { fill: rgba(244,63,94,.16); stroke-width: 3.4; filter: drop-shadow(0 0 7px rgba(244,63,94,.75)); }
+    svg .net-D.active .nb { fill: rgba(245,158,11,.16); stroke-width: 3.4; filter: drop-shadow(0 0 7px rgba(245,158,11,.75)); }
+    svg .net-G.active .t-title { fill: #fecdd3; } svg .net-D.active .t-title { fill: #fde68a; }
+    svg .flow { stroke: #64748b; stroke-width: 1.8; fill: none; }
+    svg .flow-fb { stroke: #f59e0b; stroke-width: 1.8; fill: none; stroke-dasharray: 5 4; }
+    svg .flow-c { stroke: #a855f7; stroke-width: 1.6; fill: none; stroke-dasharray: 4 3; }
+
+    /* Roteiro */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .step { padding: 8px 4px; border-radius: 10px; background: var(--void); border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; transition: .15s; line-height: 1.25; }
+    .step b { display: block; font-family: var(--mono); font-size: 13px; color: var(--sky); margin-bottom: 2px; }
+    .step:hover { color: #fff; border-color: var(--line2); }
+    .step.on { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.6); color: #e0f2fe; }
+    .caption { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--void); border: 1px solid var(--line); }
+    .caption h3 { margin: 0; font-size: 14px; color: #fff; }
+    .caption p { margin: 6px 0 0; font-size: 12.5px; color: #d1d5db; line-height: 1.55; }
+    .caption ul { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: #cbd5e1; }
+    .caption li { margin: 3px 0; }
+    .caption .watch { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--amber); margin-top: 10px; }
+    .caption .speednote { margin-top: 8px; font-size: 11.5px; color: #fcd34d; background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.3); border-radius: 8px; padding: 6px 9px; }
+    .ref { font-family: var(--mono); font-size: 10.5px; color: var(--sky); background: rgba(56,189,248,.1); border: 1px solid rgba(56,189,248,.28); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+
+    /* Arquitetura em detalhe */
+    .atabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .atabs .chip.cur { box-shadow: inset 0 0 0 1px rgba(16,185,129,.7); }
+    .aintro { font-size: 12.5px; color: #d1d5db; line-height: 1.55; margin-bottom: 10px; }
+    .anet { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; background: var(--void); }
+    .anet.G { border-color: rgba(244,63,94,.45); } .anet.D { border-color: rgba(245,158,11,.45); }
+    .anet h4 { margin: 0 0 8px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .acols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .acols { grid-template-columns: 1fr; } }
+    .acol h6 { margin: 0 0 5px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+    .lay { font-size: 11px; line-height: 1.35; color: #e5e7eb; padding: 4px 7px; border-radius: 7px; background: #0f172a; border: 1px solid var(--line); }
+    .lay + .lay::before { content: '↓'; display: block; text-align: center; color: var(--dim); font-size: 10px; margin: -2px 0 1px; }
+    .lay { position: relative; }
+    .lay.io { border-color: rgba(56,189,248,.45); }
+    .lay.out { border-color: rgba(16,185,129,.55); }
+    .lay.key { border-color: rgba(168,85,247,.6); background: rgba(168,85,247,.08); }
+    .anote { font-size: 10.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+    .changes { margin: 0; padding-left: 18px; font-size: 12px; color: #cbd5e1; }
+    .changes li { margin: 3px 0; }
+
+    /* Status e telemetria */
+    .status { padding: 10px 12px; border-radius: 12px; border: 1px solid; transition: .25s; }
+    .status h4 { margin: 0; font-size: 12.5px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
+    .status p { margin: 5px 0 0; font-size: 11.5px; color: #d1d5db; line-height: 1.5; }
+    .st-sky { background: rgba(56,189,248,.08); border-color: rgba(56,189,248,.4); color: #7dd3fc; }
+    .st-em { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.4); color: #6ee7b7; }
+    .st-rose { background: rgba(244,63,94,.1); border-color: rgba(244,63,94,.45); color: #fda4af; }
+    .st-amber { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.45); color: #fcd34d; }
+    .st-gray { background: rgba(156,163,175,.08); border-color: rgba(156,163,175,.3); color: #d1d5db; }
+    .meter { height: 8px; border-radius: 999px; background: var(--void); border: 1px solid var(--line); overflow: hidden; }
+    .meter div { height: 100%; border-radius: 999px; transition: width .2s; }
+    .metric-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .metric-row span:first-child { color: #d1d5db; font-weight: 500; }
+    .metric-row span:last-child { font-family: var(--mono); font-weight: 700; }
+    .formula { font-family: var(--mono); font-size: 11.5px; color: #cbd5e1; background: var(--void); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; line-height: 1.7; }
+    .formula b { color: var(--sky); font-weight: 600; } .formula i { color: var(--amber); font-style: normal; }
+
+    footer.bottom { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 16px; }
+    .foot-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    @media (min-width: 1024px) { .foot-grid { grid-template-columns: 5fr 7fr; } }
+    .chart-box { background: var(--void); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+    #chartCanvas { width: 100%; height: 210px; }
+    .note { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+    /* Tabela comparativa */
+    .tbl-wrap { overflow-x: auto; }
+    table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 640px; }
+    table.cmp th, table.cmp td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; color: #d1d5db; }
+    table.cmp th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    table.cmp td:first-child { color: #9ca3af; font-weight: 600; width: 17%; }
+    table.cmp .cur { background: rgba(16,185,129,.07); }
+    table.cmp th.cur { color: #6ee7b7; box-shadow: inset 0 -2px 0 var(--emerald); }
+
+    /* Toast */
+    #toast { position: fixed; top: 70px; left: 50%; transform: translate(-50%, -8px); z-index: 60; pointer-events: none; opacity: 0; transition: .3s; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast div { background: rgba(17,24,39,.96); border: 1px solid rgba(56,189,248,.4); color: #bae6fd; padding: 8px 16px; border-radius: 12px; font-size: 12px; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,.5); max-width: 90vw; }
+
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 50% { box-shadow: 0 0 0 10px rgba(16,185,129,0); } }
+    .pulse { animation: pulse 1.6s infinite; }
+  </style>
+</head>
+<body>
+
+  <div id="toast"><div id="toastText">Notificação</div></div>
+
+  <!-- CABEÇALHO -->
+  <header class="top">
+    <div class="container row between wrap" style="gap:12px">
+      <div class="row" style="gap:12px">
+        <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(244,63,94,.2));border:1px solid rgba(245,158,11,.4);display:flex;align-items:center;justify-content:center;flex:none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.8">
+            <circle cx="9" cy="12" r="6" stroke="#f43f5e" />
+            <circle cx="15" cy="12" r="6" stroke="#f59e0b" stroke-dasharray="3 2" />
+          </svg>
+        </div>
+        <div>
+          <div class="row wrap" style="gap:8px">
+            <h1 style="margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em">
+              Laboratório Visual: <span class="cG">Gerador</span> vs. <span class="cD">Discriminador</span>
+            </h1>
+            <span class="pill">Cap. 4 • GANs • treino ao vivo em 2D</span>
+          </div>
+          <div class="note">Treino adversário, DCGAN, falhas de treino, Wasserstein + Gradient Penalty e GAN condicional (Foster, <em>Generative Deep Learning</em>, cap. 4)</div>
+        </div>
+      </div>
+      <div class="row" style="gap:10px">
+        <button id="btnRestart" type="button" class="btn" title="Reinicia o treino com pesos novos (atalho: R)">↺ Reiniciar</button>
+        <button id="btnFullscreen" type="button" class="btn btn-sky"><span id="labelFullscreen">Tela Cheia</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid container">
+    <!-- ESQUERDA: ESPAÇO DE DADOS -->
+    <section class="left card">
+      <div class="row between wrap" style="gap:8px">
+        <div class="row" style="gap:8px">
+          <span class="title-xs">Espaço de Dados 2D</span>
+          <span class="pill">x = (x₁, x₂) ∈ ℝ²</span>
+        </div>
+        <div class="row wrap" style="gap:6px">
+          <button id="tgHeat" type="button" class="chip on" title="Fundo colorido = opinião do discriminador sobre cada região">Opinião do D (fundo)</button>
+          <button id="tgArrows" type="button" class="chip on" title="Setas = direção em que o discriminador empurra cada falso. Aparecem na fase 'G aprende'.">Setas do sinal</button>
+          <button id="tgColorZ" type="button" class="chip on" title="Pinta cada ponto falso com a cor do seu ruído z de origem">Cor do ruído z</button>
+          <button id="tgTrail" type="button" class="chip on" title="Linhas finas: o caminho recente de cada ponto falso. Mostra a tendência, apesar do tremor.">Rastro</button>
+        </div>
+      </div>
+
+      <div id="phaseStrip" class="phases">
+        <div class="ph" data-p="0"><b>1</b><span>G cria</span></div>
+        <div class="ph" data-p="1"><b>2</b><span>D avalia</span></div>
+        <div class="ph" data-p="2"><b>3</b><span>D aprende</span></div>
+        <div class="ph" data-p="3"><b>4</b><span>G aprende</span></div>
+      </div>
+      <div id="phaseDesc" class="phase-desc"></div>
+
+      <div class="viz">
+        <div class="canvas-wrap" id="dataWrap">
+          <canvas id="dataCanvas"></canvas>
+          <div class="hud" style="top:12px;left:12px;display:flex;flex-direction:column;gap:6px">
+            <div id="modeBadge" class="hud-box" style="border-color:rgba(56,189,248,.45);color:#7dd3fc;font-weight:600">
+              <span id="modeBadgeText">GAN clássica (BCE)</span>
+            </div>
+            <div class="hud-box mono" style="font-size:11px;color:#d1d5db">
+              iteração <b id="hudStep" style="color:var(--sky)">0</b> • lote 128
+            </div>
+          </div>
+          <div class="hud" style="bottom:10px;left:12px;right:12px">
+            <span id="hudNote" class="hud-box" style="padding:4px 10px;display:inline-block;font-size:11px;color:#6ee7b7;border-color:rgba(16,185,129,.5)">Pressione ▶ Treinar (ou Espaço)</span>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="mini">
+            <h5><span>Entrada do G: ruído z</span><span class="pill" style="font-size:10px">fixo</span></h5>
+            <canvas id="zCanvas"></canvas>
+            <div class="cap">Os mesmos pontos coloridos do gráfico, <b>antes</b> do gerador. Nunca se movem.</div>
+          </div>
+          <div class="mini">
+            <h5><span id="histTitle">Notas que o D dá</span></h5>
+            <canvas id="histCanvas"></canvas>
+            <div id="histCap" class="cap"></div>
+          </div>
+          <div class="mini">
+            <h5><span>Alvos (rótulos)</span></h5>
+            <div id="lbDReal" class="lb"><span><b class="cD">D</b> vê <b class="cR">reais</b>, alvo</span><b id="lbDRealV">1</b></div>
+            <div id="lbDFake" class="lb"><span><b class="cD">D</b> vê <b class="cG">falsos</b>, alvo</span><b id="lbDFakeV">0</b></div>
+            <div id="lbG" class="lb"><span><b class="cG">G</b> quer que D dê aos falsos</span><b id="lbGV">1</b></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="arch-wrap"><div id="archStrip"></div></div>
+    </section>
+
+    <!-- DIREITA: CONTROLES -->
+    <section class="right">
+
+      <!-- COMO LER O GRÁFICO -->
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <span class="title-xs">Como ler o gráfico</span>
+          <span class="mono note">legenda</span>
+        </div>
+      <div class="legend" style="grid-template-columns:1fr">
+        <span class="k"><span class="dot sw" style="background:var(--sky)"></span><span><b>Pontos azuis:</b> amostra dos <b>dados reais</b>. É o que o gerador tenta imitar; ficam parados.</span></span>
+        <span class="k"><span class="dot sw" id="legendFake" style="background:var(--rose)"></span><span><b>Pontos coloridos:</b> saídas G(z) do gerador. Cada cor é um <b>ruído z</b> fixo; o ponto só anda quando o gerador aprende.</span></span>
+        <span class="k"><span class="sw" style="width:24px;height:8px;border-radius:99px;background:linear-gradient(90deg,rgba(244,63,94,.8),#111827,rgba(56,189,248,.8))"></span><span><b>Fundo:</b> opinião do discriminador. Azul = "parece real", rosa = "parece falso".</span></span>
+        <span class="k"><span class="sw" style="color:#f8fafc;font-weight:800;line-height:1">→</span><span><b>Setas:</b> para onde o D empurra cada falso para receber nota maior. É o <b>sinal que o G recebe</b>. Setas curtas e apagadas = sinal fraco.</span></span>
+        <span class="k"><span class="sw" style="width:22px;height:2px;background:linear-gradient(90deg,transparent,#e5e7eb);margin-top:8px"></span><span><b>Rastro:</b> o caminho das últimas iterações de cada ponto. O ponto treme a cada passo, mas o rastro mostra para onde ele está <b>indo</b>.</span></span>
+      </div>
+      </div>
+
+      <!-- ROTEIRO -->
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <span class="title-xs">Roteiro do Seminário</span>
+          <span class="mono note">clique para configurar e treinar</span>
+        </div>
+        <div id="steps" class="steps"></div>
+        <div id="caption" class="caption"></div>
+      </div>
+
+      <!-- 1. DADOS & RECEITA -->
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <span class="title-xs">1. Dados & Receita de Treino</span>
+          <span class="mono note">pdata(x)</span>
+        </div>
+
+        <div class="note" style="margin-bottom:6px">Conjunto de dados reais:</div>
+        <div id="dsChips" class="row wrap" style="gap:6px;margin-bottom:6px"></div>
+        <div id="dsHint" class="note" style="margin-bottom:12px"></div>
+
+        <div class="note" style="margin-bottom:6px">Função de perda (a "receita"):</div>
+        <div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:6px">
+          <button id="lossBCE" type="button"><span class="dot" style="background:var(--amber)"></span>BCE (GAN clássica)</button>
+          <button id="lossWGAN" type="button"><span class="dot" style="background:var(--emerald)"></span>Wasserstein + GP</button>
+        </div>
+        <div id="lossHint" class="note" style="margin-bottom:12px"></div>
+
+        <div class="row between" style="gap:12px">
+          <div>
+            <div class="slider-label">GAN Condicional (CGAN)</div>
+            <div class="note">Dá um <b>rótulo de classe</b> ao gerador (colado ao ruído z) e ao discriminador (colado ao ponto x)</div>
+          </div>
+          <button id="swCGAN" type="button" role="switch" aria-checked="false" class="switch"><i></i></button>
+        </div>
+        <div id="labelRow" class="hidden" style="margin-top:12px">
+          <div class="note" style="margin-bottom:6px">Rótulo c entregue ao gerador (mesmo ruído z, só o rótulo muda):</div>
+          <div class="seg" style="grid-template-columns:1fr 1fr">
+            <button id="lab0" type="button"><span class="dot" style="background:var(--sky)"></span>c = 0</button>
+            <button id="lab1" type="button"><span class="dot" style="background:var(--violet)"></span>c = 1</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. TREINO -->
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <span class="title-xs">2. Treino Alternado</span>
+          <span class="mono note">k passos de D : 1 passo de G</span>
+        </div>
+
+        <div class="row" style="gap:8px;margin-bottom:12px">
+          <button id="btnPlay" type="button" class="btn btn-em pulse" style="flex:1;padding:10px"><span id="playLabel">▶ Treinar</span></button>
+          <button id="btnNext" type="button" class="btn" title="Avança uma fase (atalho: seta →)">▸ Fase</button>
+          <button id="btnStep1" type="button" class="btn" title="Uma iteração completa">+1</button>
+          <button id="btnStep50" type="button" class="btn" title="Cinquenta iterações">+50</button>
+        </div>
+
+        <div class="row between"><label class="slider-label" for="slSpeed">Velocidade</label><span id="vSpeed" class="slider-val">1 · fases lentas</span></div>
+        <input id="slSpeed" type="range" min="1" max="5" step="1" value="1" />
+        <div class="note" style="margin-bottom:4px">1 e 2 mostram as 4 fases uma a uma. De 3 em diante o treino é contínuo e as fases passam rápido demais para ver.</div>
+
+        <div class="row between" style="margin-top:6px"><label class="slider-label" for="slK">Atualizações do discriminador por gerador (k)</label><span id="vK" class="slider-val">1</span></div>
+        <input id="slK" type="range" min="1" max="5" step="1" value="1" />
+
+        <div class="row between" style="margin-top:6px"><label class="slider-label" for="slLrD">Taxa de aprendizado do discriminador</label><span id="vLrD" class="slider-val">0.0010</span></div>
+        <input id="slLrD" type="range" min="0" max="100" step="1" value="50" />
+
+        <div class="row between" style="margin-top:6px"><label class="slider-label" for="slLrG">Taxa de aprendizado do gerador</label><span id="vLrG" class="slider-val">0.0010</span></div>
+        <input id="slLrG" type="range" min="0" max="100" step="1" value="50" />
+
+        <div class="row between" style="gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+          <div>
+            <div class="slider-label">Suavizar rótulos (label smoothing)</div>
+            <div class="note">Reais = 0,9 e falsos = 0,1 em vez de 1 e 0 (só na BCE) • doma o discriminador [L p.108]</div>
+          </div>
+          <button id="swSmooth" type="button" role="switch" aria-checked="false" class="switch"><i></i></button>
+        </div>
+      </div>
+
+      <!-- 3. ARQUITETURA EM DETALHE -->
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <span class="title-xs">3. Arquitetura das Redes</span>
+          <span id="archRef" class="ref">L p.97–112</span>
+        </div>
+        <div id="archTabs" class="atabs"></div>
+        <div id="archDetail"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RODAPÉ: TELEMETRIA + COMPARATIVO -->
+  <footer class="bottom container">
+    <div class="card foot-grid">
+      <div class="col gap-md">
+        <div class="row between">
+          <span class="title-xs">Telemetria ao Vivo</span>
+          <span id="lossName" class="mono note">BCE</span>
+        </div>
+        <div id="formulas" class="formula"></div>
+
+        <div>
+          <div class="metric-row"><span>Acerto do discriminador</span><span id="mAcc" style="color:var(--amber)">0.50</span></div>
+          <div class="meter"><div id="bAcc" style="background:var(--amber);width:50%"></div></div>
+        </div>
+        <div>
+          <div class="metric-row"><span>Precisão: falsos que caem em região real</span><span id="mPrec" style="color:var(--sky)">–</span></div>
+          <div class="meter"><div id="bPrec" style="background:var(--sky);width:0"></div></div>
+        </div>
+        <div>
+          <div class="metric-row"><span>Cobertura: massa real com algum falso por perto</span><span id="mCov" style="color:var(--emerald)">–</span></div>
+          <div class="meter"><div id="bCov" style="background:var(--emerald);width:0"></div></div>
+        </div>
+
+        <div id="status" class="status st-gray"></div>
+        <button id="btnWeaken" type="button" class="btn btn-amber hidden">🔧 Remédio do livro: enfraquecer o discriminador</button>
+        <button id="btnStrengthen" type="button" class="btn btn-sky hidden">🔧 Remédio do livro: fortalecer o discriminador</button>
+      </div>
+
+      <div class="col gap-md">
+        <div class="row between wrap" style="gap:8px">
+          <span class="title-xs">Perdas × Qualidade ao longo do treino</span>
+          <div class="legend" style="display:flex;gap:10px">
+            <span class="k"><span class="dot" style="background:var(--amber);margin-top:0"></span><span id="lgD">perda D</span></span>
+            <span class="k"><span class="dot" style="background:var(--rose);margin-top:0"></span>perda G</span>
+            <span class="k"><span class="dot" style="background:var(--emerald);margin-top:0"></span>cobertura (0–1)</span>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="chartCanvas"></canvas></div>
+        <div id="chartNote" class="note"></div>
+        <div class="note" style="border-top:1px solid var(--line);padding-top:10px">
+          <b>Sobre este laboratório:</b> é uma GAN em miniatura (redes densas com pontos 2D, treinadas de verdade aqui no navegador) para mostrar <i>o mecanismo</i> do capítulo. O livro usa redes convolucionais com imagens 64×64. Precisão e cobertura são medidas deste laboratório, não do livro; o livro avalia observando as imagens [L p.112]. Referências [L p.X] apontam páginas do capítulo 4.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between wrap" style="margin-bottom:10px">
+        <span class="title-xs">Comparativo: DCGAN × WGAN-GP × CGAN</span>
+        <span class="note">a coluna em destaque é a receita que está rodando agora</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="cmp" id="cmpTable">
+          <thead><tr><th></th><th data-c="dcgan">DCGAN</th><th data-c="wgan">WGAN-GP</th><th data-c="cgan">CGAN</th></tr></thead>
+          <tbody>
+            <tr><td>Papel</td><td data-c="dcgan">GAN básica com camadas convolucionais</td><td data-c="wgan">Estabiliza o treino mudando a perda</td><td data-c="cgan">Permite <b>controlar</b> a saída com um rótulo</td></tr>
+            <tr><td>Perda</td><td data-c="dcgan">BCE</td><td data-c="wgan">Wasserstein + gradient penalty</td><td data-c="cgan">Wasserstein + GP (a mesma da WGAN-GP)</td></tr>
+            <tr><td>Saída do discriminador</td><td data-c="dcgan">Probabilidade (<b>sigmoid</b>)</td><td data-c="wgan">Nota livre (<b>sem sigmoid</b>): o "critic"</td><td data-c="cgan">Nota livre (sem sigmoid)</td></tr>
+            <tr><td>Rótulos de treino</td><td data-c="dcgan">real = 1, falso = 0</td><td data-c="wgan">real = 1, falso = −1</td><td data-c="cgan">real = 1, falso = −1</td></tr>
+            <tr><td>Entrada extra</td><td data-c="dcgan">Nenhuma</td><td data-c="wgan">Nenhuma</td><td data-c="cgan"><b>Rótulo one-hot</b>: colado ao z no gerador; vira canais extras no critic</td></tr>
+            <tr><td>Atualizações por lote</td><td data-c="dcgan">1 do D, 1 do G</td><td data-c="wgan">3 a 5 do critic, 1 do G</td><td data-c="cgan">3 do critic, 1 do G</td></tr>
+            <tr><td>BatchNorm no D / critic</td><td data-c="dcgan">Sim</td><td data-c="wgan"><b>Não</b> (atrapalha o gradient penalty)</td><td data-c="cgan"><b>Não</b></td></tr>
+            <tr><td>Dados no livro</td><td data-c="dcgan">Peças de LEGO 64×64 (cinza)</td><td data-c="wgan">CelebA (rostos)</td><td data-c="cgan">CelebA, atributo "loiro"</td></tr>
+            <tr><td>Limitação principal</td><td data-c="dcgan">Treino instável; perda pouco informativa</td><td data-c="wgan">Mais lenta por época</td><td data-c="cgan">Exige dados rotulados</td></tr>
+            <tr><td>Páginas e artigo</td><td data-c="dcgan">L p.97–112 • Radford et al., 2015</td><td data-c="wgan">L p.113–121 • Arjovsky 2017; Gulrajani 2017</td><td data-c="cgan">L p.122–127 • Mirza e Osindero, 2014</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </footer>
+
+<script>
+// =============================================================================
+// NÚCLEO DO GAN (JavaScript puro): MLP + Adam + BCE / Wasserstein-GP + CGAN
+// Treina de verdade no navegador. Sem bibliotecas externas.
+// =============================================================================
+function mulberry32(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class RNG {
+  constructor(seed) { this.f = mulberry32(seed); this.spare = null; }
+  uniform() { return this.f(); }
+  normal() {
+    if (this.spare !== null) { const v = this.spare; this.spare = null; return v; }
+    const u1 = Math.max(1e-12, this.f());
+    const u2 = this.f();
+    const r = Math.sqrt(-2 * Math.log(u1));
+    this.spare = r * Math.sin(2 * Math.PI * u2);
+    return r * Math.cos(2 * Math.PI * u2);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// MLP com LeakyReLU(0.2) nas camadas ocultas e saída linear
+// Pesos W[l] têm formato (saída x entrada), em array plano.
+// -----------------------------------------------------------------------------
+class MLP {
+  constructor(sizes, rng, outScale = 1) {
+    this.sizes = sizes;
+    this.L = sizes.length - 1;
+    this.slope = 0.2;
+    this.W = []; this.b = []; this.gW = []; this.gb = [];
+    this.mW = []; this.vW = []; this.mb = []; this.vb = [];
+    for (let l = 0; l < this.L; l++) {
+      const fi = sizes[l], fo = sizes[l + 1];
+      const w = new Float64Array(fo * fi);
+      const sc = Math.sqrt(2 / fi) * (l === this.L - 1 ? outScale : 1);
+      for (let i = 0; i < w.length; i++) w[i] = rng.normal() * sc;
+      this.W.push(w);
+      this.b.push(new Float64Array(fo));
+      this.gW.push(new Float64Array(fo * fi));
+      this.gb.push(new Float64Array(fo));
+      this.mW.push(new Float64Array(fo * fi)); this.vW.push(new Float64Array(fo * fi));
+      this.mb.push(new Float64Array(fo)); this.vb.push(new Float64Array(fo));
+    }
+    this.t = 0;
+    this.pool = new Map();
+    this.cur = null;
+  }
+
+  forward(X, n) {
+    const L = this.L, sz = this.sizes;
+    let P = this.pool.get(n);
+    if (!P) {
+      P = { a: new Array(L + 1), m: new Array(Math.max(0, L - 1)) };
+      for (let l = 1; l <= L; l++) P.a[l] = new Float64Array(n * sz[l]);
+      for (let l = 0; l < L - 1; l++) P.m[l] = new Float64Array(n * sz[l + 1]);
+      this.pool.set(n, P);
+    }
+    P.a[0] = X;
+    for (let l = 0; l < L; l++) {
+      const fi = sz[l], fo = sz[l + 1];
+      const A = P.a[l], O = P.a[l + 1], W = this.W[l], B = this.b[l];
+      const hidden = l < L - 1;
+      const M = hidden ? P.m[l] : null;
+      for (let s = 0; s < n; s++) {
+        const ao = s * fi, oo = s * fo;
+        for (let o = 0; o < fo; o++) {
+          let sum = B[o];
+          const wo = o * fi;
+          for (let i = 0; i < fi; i++) sum += W[wo + i] * A[ao + i];
+          if (hidden) {
+            const mk = sum > 0 ? 1 : this.slope;
+            M[oo + o] = mk;
+            O[oo + o] = sum * mk;
+          } else {
+            O[oo + o] = sum;
+          }
+        }
+      }
+    }
+    this.cur = P;
+    return P.a[L];
+  }
+
+  zeroGrad() {
+    for (let l = 0; l < this.L; l++) { this.gW[l].fill(0); this.gb[l].fill(0); }
+  }
+
+  // dOut: dL/dSaída (n x saída). Acumula em gW/gb e devolve dL/dEntrada.
+  backward(dOut, n) {
+    const L = this.L, sz = this.sizes, P = this.cur;
+    let d = dOut;
+    for (let l = L - 1; l >= 0; l--) {
+      const fi = sz[l], fo = sz[l + 1];
+      if (l < L - 1) {
+        const M = P.m[l];
+        const dp = new Float64Array(n * fo);
+        for (let k = 0; k < dp.length; k++) dp[k] = d[k] * M[k];
+        d = dp;
+      }
+      const A = P.a[l], W = this.W[l], gW = this.gW[l], gb = this.gb[l];
+      const dIn = new Float64Array(n * fi);
+      for (let s = 0; s < n; s++) {
+        const ao = s * fi, oo = s * fo;
+        for (let o = 0; o < fo; o++) {
+          const dv = d[oo + o];
+          if (dv === 0) continue;
+          gb[o] += dv;
+          const wo = o * fi;
+          for (let i = 0; i < fi; i++) {
+            gW[wo + i] += dv * A[ao + i];
+            dIn[ao + i] += W[wo + i] * dv;
+          }
+        }
+      }
+      d = dIn;
+    }
+    return d;
+  }
+
+  // Gradient penalty analítico: P = mean( (||dD/dx||_2 - 1)^2 ) em `coords` dimensões.
+  // Como a rede é linear por partes (LeakyReLU), as máscaras são constantes e o
+  // gradiente da penalidade em relação aos pesos tem forma fechada.
+  // Acumula (scale * dP/dθ) em gW e devolve o valor médio de P.
+  gradPenalty(X, n, coords, scale) {
+    this.forward(X, n);
+    const P = this.cur, L = this.L, sz = this.sizes;
+    const dpre = new Array(L);
+    dpre[L - 1] = new Float64Array(n * sz[L]).fill(1);
+    for (let l = L - 2; l >= 0; l--) {
+      const w1 = this.W[l + 1];
+      const nIn = sz[l + 1], nOut = sz[l + 2];
+      const dp = new Float64Array(n * nIn);
+      for (let s = 0; s < n; s++) {
+        for (let o2 = 0; o2 < nOut; o2++) {
+          const dv = dpre[l + 1][s * nOut + o2];
+          const wo = o2 * nIn;
+          for (let k = 0; k < nIn; k++) dp[s * nIn + k] += w1[wo + k] * dv;
+        }
+        for (let k = 0; k < nIn; k++) dp[s * nIn + k] *= P.m[l][s * nIn + k];
+      }
+      dpre[l] = dp;
+    }
+    const sz0 = sz[0], sz1 = sz[1], W0 = this.W[0];
+    const g = new Float64Array(n * sz0);
+    for (let s = 0; s < n; s++) {
+      for (let o = 0; o < sz1; o++) {
+        const dv = dpre[0][s * sz1 + o];
+        const wo = o * sz0;
+        for (let i = 0; i < sz0; i++) g[s * sz0 + i] += W0[wo + i] * dv;
+      }
+    }
+    let total = 0;
+    let r = new Float64Array(n * sz0);
+    for (let s = 0; s < n; s++) {
+      let sq = 0;
+      for (let i = 0; i < coords; i++) sq += g[s * sz0 + i] * g[s * sz0 + i];
+      const nrm = Math.sqrt(sq) + 1e-12;
+      total += (nrm - 1) * (nrm - 1);
+      const coef = (2 * (nrm - 1) / nrm) * scale;
+      for (let i = 0; i < coords; i++) r[s * sz0 + i] = coef * g[s * sz0 + i];
+    }
+    for (let l = 0; l < L; l++) {
+      const fi = sz[l], fo = sz[l + 1];
+      const gW = this.gW[l];
+      for (let s = 0; s < n; s++) {
+        for (let o = 0; o < fo; o++) {
+          const dv = dpre[l][s * fo + o];
+          const wo = o * fi;
+          for (let i = 0; i < fi; i++) gW[wo + i] += dv * r[s * fi + i];
+        }
+      }
+      if (l < L - 1) {
+        const rn = new Float64Array(n * fo);
+        const W = this.W[l];
+        for (let s = 0; s < n; s++) {
+          for (let o = 0; o < fo; o++) {
+            let sum = 0;
+            const wo = o * fi;
+            for (let i = 0; i < fi; i++) sum += W[wo + i] * r[s * fi + i];
+            rn[s * fo + o] = sum * P.m[l][s * fo + o];
+          }
+        }
+        r = rn;
+      }
+    }
+    return total / n;
+  }
+
+  step(lr, b1, b2) {
+    this.t++;
+    const c1 = 1 - Math.pow(b1, this.t), c2 = 1 - Math.pow(b2, this.t);
+    const upd = (p, g, m, v) => {
+      for (let i = 0; i < p.length; i++) {
+        m[i] = b1 * m[i] + (1 - b1) * g[i];
+        v[i] = b2 * v[i] + (1 - b2) * g[i] * g[i];
+        p[i] -= lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8);
+      }
+    };
+    for (let l = 0; l < this.L; l++) {
+      upd(this.W[l], this.gW[l], this.mW[l], this.vW[l]);
+      upd(this.b[l], this.gb[l], this.mb[l], this.vb[l]);
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Conjuntos de dados 2D (o "mundo real" do brinquedo). Domínio visível ~[-3.2, 3.2]
+// -----------------------------------------------------------------------------
+const DATASETS = {
+  gauss: {
+    name: '1 Gaussiana', nc: 1, hint: 'Um único "modo": o caso mais simples.',
+    draw(rng) {
+      return [0.9 + 0.5 * rng.normal(), 0.6 + 0.5 * rng.normal(), 0];
+    }
+  },
+  ring8: {
+    name: 'Anel de 8 Modos', nc: 2, hint: '8 grupos separados. Classe = paridade do grupo.',
+    draw(rng, cls = -1) {
+      const k = cls < 0 ? Math.floor(rng.uniform() * 8) : 2 * Math.floor(rng.uniform() * 4) + cls;
+      const a = (k * Math.PI) / 4;
+      return [2.2 * Math.cos(a) + 0.14 * rng.normal(), 2.2 * Math.sin(a) + 0.14 * rng.normal(), k % 2];
+    }
+  },
+  grid25: {
+    name: 'Grade 5×5 (25 Modos)', nc: 2, hint: '25 grupos: teste duro de cobertura. Classe = xadrez.',
+    draw(rng, cls = -1) {
+      let i, j;
+      do { i = Math.floor(rng.uniform() * 5); j = Math.floor(rng.uniform() * 5); }
+      while (cls >= 0 && (i + j) % 2 !== cls);
+      return [(i - 2) * 1.2 + 0.09 * rng.normal(), (j - 2) * 1.2 + 0.09 * rng.normal(), (i + j) % 2];
+    }
+  },
+  moons: {
+    name: 'Duas Luas', nc: 2, hint: 'Duas curvas. Classe = cada lua.',
+    draw(rng, cls = -1) {
+      const c = cls < 0 ? (rng.uniform() < 0.5 ? 0 : 1) : cls;
+      const t = rng.uniform() * Math.PI;
+      let x, y;
+      if (c === 0) { x = Math.cos(t); y = Math.sin(t); }
+      else { x = 1 - Math.cos(t); y = 0.5 - Math.sin(t); }
+      return [(x - 0.5) * 1.9 + 0.09 * rng.normal(), (y - 0.25) * 1.9 + 0.09 * rng.normal(), c];
+    }
+  },
+  spiral: {
+    name: 'Espiral Dupla', nc: 2, hint: 'Dois braços enrolados. Classe = braço.',
+    draw(rng, cls = -1) {
+      const c = cls < 0 ? (rng.uniform() < 0.5 ? 0 : 1) : cls;
+      const t = 0.12 + 0.88 * Math.sqrt(rng.uniform());
+      const th = 2.9 * Math.PI * t + c * Math.PI;
+      const r = 0.25 + 2.5 * t;
+      return [r * Math.cos(th) + 0.07 * rng.normal(), r * Math.sin(th) + 0.07 * rng.normal(), c];
+    }
+  }
+};
+
+// -----------------------------------------------------------------------------
+// GAN de brinquedo: gerador G(z[,c]) -> x e discriminador/critic D(x[,c])
+// -----------------------------------------------------------------------------
+const DOMAIN = 3.4;
+const GRID_N = 24;
+const BATCH = 128;
+const ZDIM = 2;
+
+function sigmoid(x) { return x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x)); }
+function softplus(x) { return Math.max(x, 0) + Math.log1p(Math.exp(-Math.abs(x))); }
+
+class ToyGAN {
+  constructor(opts) {
+    this.opts = Object.assign({ dataset: 'ring8', cgan: false, loss: 'bce', seed: 1, hidden: 64 }, opts);
+    this.ds = DATASETS[this.opts.dataset];
+    this.cgan = !!this.opts.cgan && this.ds.nc > 1;
+    this.nc = this.cgan ? this.ds.nc : 0;
+    this.loss = this.opts.loss;
+    this.rng = new RNG(this.opts.seed);
+    const h = this.opts.hidden;
+    this.gIn = ZDIM + this.nc;
+    this.dIn = 2 + this.nc;
+    this.G = new MLP([this.gIn, h, h, 2], this.rng, 0.6);
+    this.D = new MLP([this.dIn, h, h, 1], this.rng, 0.6);
+    this.step = 0;
+    this.hp = { k: 1, lrD: 0.001, lrG: 0.001, smooth: false, gpW: 10 };
+    // Ruído fixo (mesma ideia da "semente fixa" dos notebooks): 400 pontos z
+    const fr = new RNG(4242);
+    this.zFixed = new Float64Array(400 * ZDIM);
+    for (let i = 0; i < this.zFixed.length; i++) this.zFixed[i] = fr.normal();
+    this.hist = { dLoss: [], gLoss: [], acc: [] };
+    this.ema = { dLoss: null, gLoss: null, acc: 0.5 };
+    this._prepareRealStats();
+  }
+
+  _oneHot(c) { const v = new Float64Array(this.nc); v[c] = 1; return v; }
+
+  _cat(X, n, labels, w) { // concatena X (n x w) com one-hot dos rótulos
+    if (!this.cgan) return X;
+    const out = new Float64Array(n * (w + this.nc));
+    for (let s = 0; s < n; s++) {
+      for (let i = 0; i < w; i++) out[s * (w + this.nc) + i] = X[s * w + i];
+      out[s * (w + this.nc) + w + labels[s]] = 1;
+    }
+    return out;
+  }
+
+  sampleReal(n) {
+    const X = new Float64Array(n * 2), C = new Int32Array(n);
+    for (let s = 0; s < n; s++) {
+      const p = this.ds.draw(this.rng);
+      X[s * 2] = p[0]; X[s * 2 + 1] = p[1]; C[s] = this.cgan ? p[2] : 0;
+    }
+    return { X, C };
+  }
+
+  _noise(n) {
+    const z = new Float64Array(n * ZDIM);
+    for (let i = 0; i < z.length; i++) z[i] = this.rng.normal();
+    return z;
+  }
+
+  _prepareRealStats() {
+    // Células da grade ocupadas pelos dados reais (por classe, se CGAN)
+    const nCls = this.cgan ? this.nc : 1;
+    this.realCells = [];
+    const fr = new RNG(777);
+    for (let c = 0; c < nCls; c++) {
+      const cnt = new Int32Array(GRID_N * GRID_N);
+      const N = 3000;
+      for (let s = 0; s < N; s++) {
+        const p = this.cgan ? this.ds.draw(fr, c) : this.ds.draw(fr);
+        const ci = this.cellIndex(p[0], p[1]);
+        if (ci >= 0) cnt[ci]++;
+      }
+      const set = new Uint8Array(GRID_N * GRID_N);
+      for (let i = 0; i < cnt.length; i++) if (cnt[i] >= 3) set[i] = 1;
+      this.realCells.push({ set, cnt, N });
+    }
+  }
+
+  cellIndex(x, y) {
+    const gx = Math.floor(((x + DOMAIN) / (2 * DOMAIN)) * GRID_N);
+    const gy = Math.floor(((y + DOMAIN) / (2 * DOMAIN)) * GRID_N);
+    if (gx < 0 || gy < 0 || gx >= GRID_N || gy >= GRID_N) return -1;
+    return gy * GRID_N + gx;
+  }
+
+  // Passo do discriminador/critic
+  dStep() {
+    const n = BATCH, hp = this.hp, w = this.loss === 'wgan';
+    const real = this.sampleReal(n);
+    const z = this._noise(n);
+    const fakeX = this.G.forward(this._cat(z, n, real.C, ZDIM), n);
+    const fake = Float64Array.from(fakeX);
+    const Xin = new Float64Array(2 * n * this.dIn);
+    const A = this._cat(real.X, n, real.C, 2), B = this._cat(fake, n, real.C, 2);
+    Xin.set(A, 0); Xin.set(B, n * this.dIn);
+    const out = this.D.forward(Xin, 2 * n);
+    const dOut = new Float64Array(2 * n);
+    let loss = 0, correct = 0;
+    if (!w) {
+      const tr = hp.smooth ? 0.9 : 1.0, tf = hp.smooth ? 0.1 : 0.0;
+      for (let s = 0; s < n; s++) {
+        const lr_ = out[s], lf = out[n + s];
+        const pr = sigmoid(lr_), pf = sigmoid(lf);
+        loss += (softplus(lr_) - lr_ * tr) / n / 2 + (softplus(lf) - lf * tf) / n / 2;
+        dOut[s] = (pr - tr) / (2 * n);
+        dOut[n + s] = (pf - tf) / (2 * n);
+        if (lr_ > 0) correct++;
+        if (lf < 0) correct++;
+      }
+    } else {
+      let mr = 0, mf = 0;
+      for (let s = 0; s < n; s++) { mr += out[s] / n; mf += out[n + s] / n; }
+      loss = mf - mr;
+      const mid = (mr + mf) / 2;
+      for (let s = 0; s < n; s++) {
+        dOut[s] = -1 / n; dOut[n + s] = 1 / n;
+        if (out[s] > mid) correct++;
+        if (out[n + s] < mid) correct++;
+      }
+    }
+    this.D.zeroGrad();
+    this.D.backward(dOut, 2 * n);
+    let gp = 0;
+    if (w) {
+      const xh = new Float64Array(n * this.dIn);
+      for (let s = 0; s < n; s++) {
+        const a = this.rng.uniform();
+        for (let i = 0; i < 2; i++) {
+          xh[s * this.dIn + i] = real.X[s * 2 + i] + a * (fake[s * 2 + i] - real.X[s * 2 + i]);
+        }
+        if (this.cgan) xh[s * this.dIn + 2 + real.C[s]] = 1;
+      }
+      gp = this.D.gradPenalty(xh, n, 2, hp.gpW / n);
+      loss += hp.gpW * gp;
+      // guarda alguns pares (real, falso, interpolado) para a visualização
+      this.lastHat = [];
+      for (let s = 0; s < 10; s++) {
+        this.lastHat.push([real.X[s * 2], real.X[s * 2 + 1], fake[s * 2], fake[s * 2 + 1], xh[s * this.dIn], xh[s * this.dIn + 1]]);
+      }
+    } else {
+      this.lastHat = null;
+    }
+    this.D.step(hp.lrD, 0.5, w ? 0.9 : 0.999);
+    return { loss, acc: correct / (2 * n), gp };
+  }
+
+  // Passo do gerador
+  gStep() {
+    const n = BATCH, hp = this.hp, w = this.loss === 'wgan';
+    const labels = new Int32Array(n);
+    if (this.cgan) for (let s = 0; s < n; s++) labels[s] = Math.floor(this.rng.uniform() * this.nc);
+    const z = this._noise(n);
+    const fakeX = this.G.forward(this._cat(z, n, labels, ZDIM), n);
+    const fake = Float64Array.from(fakeX);
+    const out = this.D.forward(this._cat(fake, n, labels, 2), n);
+    const dOut = new Float64Array(n);
+    let loss = 0;
+    if (!w) {
+      for (let s = 0; s < n; s++) {
+        loss += softplus(-out[s]) / n;
+        dOut[s] = (sigmoid(out[s]) - 1) / n;
+      }
+    } else {
+      for (let s = 0; s < n; s++) { loss += -out[s] / n; dOut[s] = -1 / n; }
+    }
+    const dX = this.D.backward(dOut, n);
+    const dXf = new Float64Array(n * 2);
+    for (let s = 0; s < n; s++) { dXf[s * 2] = dX[s * this.dIn]; dXf[s * 2 + 1] = dX[s * this.dIn + 1]; }
+    this.G.zeroGrad();
+    this.G.backward(dXf, n);
+    this.G.step(hp.lrG, 0.5, w ? 0.9 : 0.999);
+    return { loss };
+  }
+
+  // Uma iteração = k passos de D + 1 passo de G (alternados, como no livro)
+  trainIteration() {
+    const d = this.dPhase();
+    const g = this.gPhase();
+    return { d, g };
+  }
+
+  // Fase do discriminador: k atualizações só do D (o G fica congelado)
+  dPhase() {
+    let d;
+    for (let i = 0; i < this.hp.k; i++) d = this.dStep();
+    this.lastD = d;
+    return d;
+  }
+
+  // Fase do gerador: 1 atualização só do G (o D fica congelado); fecha a iteração
+  gPhase() {
+    const d = this.lastD || { loss: 0, acc: 0.5 };
+    const g = this.gStep();
+    this.step++;
+    const a = 0.05;
+    this.ema.dLoss = this.ema.dLoss === null ? d.loss : this.ema.dLoss * (1 - a) + d.loss * a;
+    this.ema.gLoss = this.ema.gLoss === null ? g.loss : this.ema.gLoss * (1 - a) + g.loss * a;
+    this.ema.acc = this.ema.acc * (1 - a) + d.acc * a;
+    this.lastD = d; this.lastG = g;
+    if (this.step % 5 === 0) {
+      this.hist.dLoss.push(d.loss); this.hist.gLoss.push(g.loss); this.hist.acc.push(d.acc);
+      if (this.hist.dLoss.length > 600) { this.hist.dLoss.shift(); this.hist.gLoss.shift(); this.hist.acc.shift(); }
+    }
+    return { d, g };
+  }
+
+  // G(z fixo, c) para exibição
+  generateFixed(label = 0) {
+    const n = 400;
+    const lab = new Int32Array(n).fill(label);
+    const out = this.G.forward(this._cat(this.zFixed, n, lab, ZDIM), n);
+    return Float64Array.from(out);
+  }
+
+  // Probabilidade/nota do discriminador numa grade (para o mapa de calor)
+  discGrid(res, label = 0) {
+    const N = res * res;
+    const X = new Float64Array(N * 2);
+    for (let j = 0; j < res; j++) {
+      for (let i = 0; i < res; i++) {
+        const k = j * res + i;
+        X[k * 2] = -DOMAIN + ((i + 0.5) / res) * 2 * DOMAIN;
+        X[k * 2 + 1] = DOMAIN - ((j + 0.5) / res) * 2 * DOMAIN;
+      }
+    }
+    const lab = new Int32Array(N).fill(label);
+    const out = this.D.forward(this._cat(X, N, lab, 2), N);
+    return Float64Array.from(out);
+  }
+
+  // G(Z, rótulo) para vetores latentes arbitrários (n x ZDIM)
+  generateFrom(Z, n, label = 0) {
+    const lab = new Int32Array(n).fill(label);
+    return Float64Array.from(this.G.forward(this._cat(Z, n, lab, ZDIM), n));
+  }
+
+  // Nota do discriminador para um lote arbitrário de pontos (n x 2)
+  discBatch(X, n, label = 0) {
+    const lab = new Int32Array(n).fill(label);
+    return Float64Array.from(this.D.forward(this._cat(X, n, lab, 2), n));
+  }
+
+  // Direção em que o discriminador "empurra" cada ponto falso (sinal de aprendizado do G).
+  // BCE (loss não saturante do livro): descida = (1 - sigmoid(l)) * grad_x l ; Wasserstein: grad_x l.
+  fakeGradients(label = 0) {
+    const n = 400;
+    const lab = new Int32Array(n).fill(label);
+    const fake = Float64Array.from(this.G.forward(this._cat(this.zFixed, n, lab, ZDIM), n));
+    const out = this.D.forward(this._cat(fake, n, lab, 2), n);
+    const dOut = new Float64Array(n).fill(1);
+    this.D.zeroGrad();
+    const dX = this.D.backward(dOut, n);
+    const g = new Float64Array(n * 2);
+    for (let s = 0; s < n; s++) {
+      const f = this.loss === 'wgan' ? 1 : 1 - sigmoid(out[s]);
+      g[s * 2] = dX[s * this.dIn] * f;
+      g[s * 2 + 1] = dX[s * this.dIn + 1] * f;
+    }
+    return { pts: fake, g };
+  }
+
+  discPoint(x, y, label = 0) {
+    const X = Float64Array.from([x, y]);
+    const lab = new Int32Array(1).fill(label);
+    return this.D.forward(this._cat(X, 1, lab, 2), 1)[0];
+  }
+
+  // Precisão (falsos em região real) e cobertura (células reais atingidas)
+  qualityMetrics(label = 0) {
+    const n = 800;
+    const lab = new Int32Array(n).fill(label);
+    const z = new Float64Array(n * ZDIM);
+    const rr = new RNG(9001 + this.step);
+    for (let i = 0; i < z.length; i++) z[i] = rr.normal();
+    const out = this.G.forward(this._cat(z, n, lab, ZDIM), n);
+    const rc = this.realCells[this.cgan ? label : 0];
+    const hit = new Uint8Array(GRID_N * GRID_N);
+    let inReal = 0;
+    for (let s = 0; s < n; s++) {
+      const ci = this.cellIndex(out[s * 2], out[s * 2 + 1]);
+      if (ci >= 0 && rc.set[ci]) { inReal++; hit[ci] = 1; }
+    }
+    // Cobertura ponderada pela massa real: que fração dos dados reais tem
+    // pelo menos um ponto gerado na mesma célula da grade?
+    let cov = 0;
+    for (let i = 0; i < hit.length; i++) if (hit[i]) cov += rc.cnt[i];
+    return { precision: inReal / n, coverage: cov / rc.N };
+  }
+}
+
+
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
+  const COL = { sky: '#38bdf8', rose: '#f43f5e', emerald: '#10b981', amber: '#f59e0b', violet: '#a855f7' };
+  const classColor = (c) => (c === 0 ? COL.sky : COL.violet);
+  const fmt2 = (v) => v.toFixed(2).replace('.', ',');
+  const NSHOW = 120;                       // quantos pontos falsos aparecem
+  const PHASE_MS = [900, 150];             // duração de cada fase nas velocidades 1 e 2
+  const SPEED_NAMES = ['1 · fases lentas', '2 · fases rápidas', '3 · contínuo', '4 · rápido', '5 · turbo'];
+
+  // ===========================================================================
+  // ESTADO
+  // ===========================================================================
+  const S = {
+    cfg: { dataset: 'gauss', cgan: false, loss: 'bce' },
+    playing: false, speed: 1, label: 0,
+    view: { heat: true, arrows: true, colorZ: true, trail: true },
+    stepId: 0, dirty: true, frame: 0,
+    quality: null, qualHist: [], lastQualStep: -999, statusKey: '',
+    ph: { i: -1, elapsed: 0, dur: 900, running: false, p: 0 },
+    fakeFrom: null, arrowSnap: null, evalPts: null, hat: null, hmOld: false,
+    archView: null, phaseKey: '', archKey: '', lastNow: 0, trail: [], trailStep: -1
+  };
+  let gan = null, realPool = null;
+
+  // Cor de cada ruído z fixo (mesma cor na entrada e na saída do gerador)
+  function zColor(z1, z2) {
+    const a = Math.atan2(z2, z1);
+    const h = ((a + Math.PI) / (2 * Math.PI)) * 360;
+    const r = Math.min(Math.hypot(z1, z2) / 2.6, 1);
+    return `hsl(${h.toFixed(0)},90%,${(70 - 28 * r).toFixed(0)}%)`;
+  }
+
+  // lr em escala logarítmica: 0 -> 5e-5 ; 100 -> 1e-2
+  const lrFromSlider = (v) => Math.pow(10, -4.301 + 2.301 * (v / 100));
+  const sliderFromLr = (lr) => clamp(Math.round(((Math.log10(lr) + 4.301) / 2.301) * 100), 0, 100);
+
+  // ===========================================================================
+  // TEXTOS DO ROTEIRO (teoria do capítulo 4)
+  // ===========================================================================
+  const STEPS = [
+    { tag: '1', name: 'O Jogo', ref: 'L p.96–97 • Fig 4-2', speed: 1,
+      cfg: { dataset: 'gauss', cgan: false, loss: 'bce' }, hp: { k: 1, lrD: 0.001, lrG: 0.001, smooth: false },
+      text: 'Uma GAN é uma batalha entre duas redes. O <b>gerador</b> converte ruído aleatório em observações que pareçam amostradas do conjunto original. O <b>discriminador</b> prevê se uma observação é do conjunto original ou uma falsificação do gerador. No começo o gerador produz lixo e o discriminador chuta ao acaso.',
+      watch: ['Os <b>pontos azuis</b> são dados reais e ficam parados. Os <b>pontos coloridos</b> são as saídas do gerador: cada cor é um ruído z diferente (veja o quadro "Entrada do G").',
+              'Siga as 4 fases na faixa do topo: <b>G cria → D avalia → D aprende → G aprende</b>.',
+              'Depois de ver o ciclo algumas vezes, suba a velocidade e observe o gerador levar os pontos até a nuvem azul.'] },
+    { tag: '2', name: 'Treino Alternado', ref: 'L p.104–105 • Fig 4-5', speed: 2,
+      cfg: { dataset: 'moons', cgan: false, loss: 'bce' }, hp: { k: 1, lrD: 0.001, lrG: 0.001, smooth: false },
+      text: 'A cada lote, o discriminador aprende com dados reais (rótulo 1) e falsos (rótulo 0). Depois o gerador aprende a receber nota alta do discriminador. <b>Só uma rede muda por vez</b>: queremos que as observações falsas pareçam reais "porque o gerador é forte, não porque o discriminador é fraco".',
+      watch: ['No quadro <b>Alvos</b>, veja o que cada rede persegue: o D quer 1 nos reais e 0 nos falsos; o G quer que o D dê 1 aos falsos.',
+              'Na fase 3 muda o <b>fundo</b> (D aprendeu); na fase 4 mudam os <b>pontos</b> (G aprendeu). Nunca os dois juntos.',
+              'As <b>setas</b> da fase 4 mostram o sinal de aprendizado do gerador: para onde o D empurra cada falso.'] },
+    { tag: '3', name: 'Vários Modos', ref: 'L p.109–112', speed: 4,
+      cfg: { dataset: 'ring8', cgan: false, loss: 'bce' }, hp: { k: 1, lrD: 0.001, lrG: 0.001, smooth: false },
+      text: 'Os dados reais agora têm 8 grupos (<b>modos</b>). Um bom gerador precisa cobrir todos, não só o mais fácil. No livro a qualidade é avaliada olhando as imagens; aqui, <b>precisão</b> e <b>cobertura</b> (medidas do laboratório) ajudam a ver isso.',
+      watch: ['A cobertura sobe conforme o gerador alcança os 8 grupos.', 'Com o mesmo ruído z (cores), o gerador "dobra" o espaço até encaixar nos grupos.'] },
+    { tag: '4', name: 'D Domina', ref: 'L p.110–111 • Fig 4-9', speed: 4,
+      cfg: { dataset: 'ring8', cgan: false, loss: 'bce' }, hp: { k: 5, lrD: 0.01, lrG: 0.0001, smooth: false },
+      text: 'Se o discriminador fica forte demais, o sinal da perda fica fraco demais para o gerador melhorar. No pior caso, o discriminador separa tudo e os gradientes somem. <b>Remédios do livro:</b> mais Dropout, menor taxa de aprendizado do discriminador, menos filtros, ruído nos rótulos.',
+      watch: ['O acerto do discriminador sobe e o gerador estaciona (tende a cobrir poucos grupos).', 'Clique em "enfraquecer o discriminador" no rodapé (menor taxa + rótulos suavizados) e observe.'] },
+    { tag: '5', name: 'Colapso de Modo', ref: 'L p.111–112 • Fig 4-10', speed: 4,
+      cfg: { dataset: 'ring8', cgan: false, loss: 'bce' }, hp: { k: 1, lrD: 0.0002, lrG: 0.001, smooth: false },
+      text: 'Se o discriminador é fraco, o gerador acha poucas saídas que sempre o enganam e deixa de diversificar. No caso extremo do livro, todo o espaço latente é mapeado para uma única imagem. Aqui você vê uma versão branda: <b>poucos dos 8 modos são cobertos</b>.',
+      watch: ['A cobertura fica baixa; ruídos de cores diferentes caem no mesmo grupo.', 'Use o botão "fortalecer o discriminador" no rodapé (remédio do livro) e veja a cobertura reagir.'] },
+    { tag: '6', name: 'Perda Enganosa', ref: 'L p.112 • Fig 4-6', speed: 4,
+      cfg: { dataset: 'ring8', cgan: false, loss: 'bce' }, hp: { k: 1, lrD: 0.001, lrG: 0.001, smooth: false },
+      text: 'Cada rede é avaliada contra um adversário que muda a todo instante. Por isso <b>não dá para comparar a perda do gerador em momentos diferentes</b>: ela pode até subir enquanto a qualidade melhora. Essa falta de correlação dificulta acompanhar o treino.',
+      watch: ['No gráfico, compare as curvas de perda (amarela e rosa) com a de cobertura (verde).', 'As perdas ficam perto de valores fixos mesmo com a qualidade mudando: elas pouco informam.'] },
+    { tag: '7', name: 'Wasserstein + GP', ref: 'L p.113–121 • Fig 4-11 a 4-13', speed: 5,
+      cfg: { dataset: 'ring8', cgan: false, loss: 'wgan' }, hp: { k: 5, lrD: 0.001, lrG: 0.0005, smooth: false },
+      text: 'O discriminador vira <b>critic</b>: sem sigmoid, devolve uma nota (não uma probabilidade). Rótulos 1 (real) e −1 (falso). Para a perda funcionar, o critic precisa ser 1-Lipschitz: a <b>penalidade de gradiente</b> puxa a norma do gradiente para 1, avaliada em pontos interpolados entre reais e falsos. O critic é treinado 3 a 5 vezes por atualização do gerador e não usa BatchNorm.',
+      watch: ['A perda do critic sobe de forma suave em direção a zero, <b>acompanhando a cobertura</b>.',
+              'Em velocidade 1 ou 2, na fase 3 aparecem os pontos <b>x̂ (losangos)</b> sobre a reta entre um real e um falso: é onde a penalidade de gradiente é medida (Fig 4-13).',
+              'No quadro de notas, a distância entre as médias das duas curvas é a estimativa de Wasserstein.'] },
+    { tag: '8', name: 'GAN Condicional', ref: 'L p.122–127 • Fig 4-16 e 4-17', speed: 4,
+      cfg: { dataset: 'moons', cgan: true, loss: 'bce' }, hp: { k: 1, lrD: 0.001, lrG: 0.001, smooth: false },
+      text: 'Uma CGAN entrega <b>informação extra (um rótulo)</b> ao gerador e ao discriminador. No gerador o rótulo (one-hot) é colado ao vetor z. No discriminador ele entra junto com o dado (no livro, como canais extras da imagem). Ele sabe o que esperar: se o gerador produzisse algo perfeito mas contrário ao rótulo, seria reconhecido como falso. O condicionamento funciona com qualquer perda; o livro usa a Wasserstein-GP, e aqui a BCE converge mais rápido (você pode trocar).',
+      watch: ['Alterne c = 0 e c = 1: com o <b>mesmo ruído z</b> (mesmas cores), os pontos pulam de uma lua para a outra mantendo a posição relativa.', 'É a ideia da Fig 4-17: trocar o rótulo muda só o atributo controlado.'] }
+  ];
+
+  // ===========================================================================
+  // ARQUITETURAS (livro × laboratório)
+  // ===========================================================================
+  const ARCH = {
+    dcgan: {
+      name: 'DCGAN', ref: 'L p.97–112',
+      intro: 'GAN convolucional básica. O <b>discriminador</b> é um classificador de imagens que termina numa probabilidade (real × falso). O <b>gerador</b> faz o caminho inverso: parte de um ruído e vai <i>aumentando</i> até virar uma imagem.',
+      G: { ref: 'L p.101–103 • Tab 4-2', book: [
+        ['io', 'Entrada: z, 100 números'], ['', 'Reshape → 1×1×100'],
+        ['', 'ConvTranspose 512 (k4) → 4×4 · BatchNorm · LeakyReLU'],
+        ['', 'ConvTranspose 256 (s2) → 8×8 · BatchNorm · LeakyReLU'],
+        ['', 'ConvTranspose 128 (s2) → 16×16 · BatchNorm · LeakyReLU'],
+        ['', 'ConvTranspose 64 (s2) → 32×32 · BatchNorm · LeakyReLU'],
+        ['out', 'ConvTranspose 1 (s2) → 64×64 · <b>tanh</b> (pixels em [−1, 1])']], note: '' },
+      D: { ref: 'L p.99–101 • Tab 4-1', book: [
+        ['io', 'Entrada: imagem 64×64×1'],
+        ['', 'Conv 64 (k4, s2) → 32×32 · LeakyReLU · Dropout'],
+        ['', 'Conv 128 (s2) → 16×16 · BatchNorm · LeakyReLU · Dropout'],
+        ['', 'Conv 256 (s2) → 8×8 · BatchNorm · LeakyReLU · Dropout'],
+        ['', 'Conv 512 (s2) → 4×4 · BatchNorm · LeakyReLU · Dropout'],
+        ['out', 'Conv 1 (k4) + <b>sigmoid</b> → 1 número: probabilidade de ser real']], note: '' },
+      changes: ['Perda: binary cross-entropy (BCE), com rótulos real = 1 e falso = 0 [L p.104, p.114].',
+                'D e G alternam a cada lote, 1 passo de cada [L p.105].',
+                'Ruído nos rótulos (label smoothing) ajuda a domar o discriminador [L p.108].'] },
+    wgan: {
+      name: 'WGAN-GP', ref: 'L p.113–121',
+      intro: 'Mesma família convolucional, com <b>5 mudanças</b> [L p.121] que estabilizam o treino. O discriminador passa a se chamar <b>critic</b> e devolve uma nota livre, não uma probabilidade.',
+      G: { ref: 'L p.113–121', book: [
+        ['io', 'Entrada: z, 100 números'], ['', 'Reshape → 1×1×100'],
+        ['', 'Camadas transpostas (ou UpSampling + Conv) com BatchNorm e LeakyReLU'],
+        ['out', 'Última camada com <b>tanh</b> → imagem 64×64']],
+        note: 'O capítulo mostra só as mudanças da receita e não repete as camadas do gerador: a família é a da DCGAN.' },
+      D: { ref: 'L p.113–121', book: [
+        ['io', 'Entrada: imagem 64×64'],
+        ['', 'Conv (k4, s2) em etapas · LeakyReLU'],
+        ['key', '<b>Sem BatchNorm</b> [L p.120]'],
+        ['out', 'Conv final <b>sem sigmoid</b> → 1 nota (−∞ a +∞)']],
+        note: 'O capítulo só lista as diferenças da receita; as camadas do critic seguem o esqueleto convolucional da DCGAN.' },
+      changes: ['Perda de Wasserstein: o critic maximiza a diferença entre a nota dos reais e a dos falsos [L p.114].',
+                'Rótulos <b>1</b> (real) e <b>−1</b> (falso).',
+                'Sem sigmoid na saída do critic.',
+                '<b>Gradient penalty</b>: a norma do gradiente do critic é puxada para 1 em pontos interpolados entre real e falso (restrição 1-Lipschitz) [L p.116–118].',
+                'Critic treinado <b>3 a 5 vezes</b> por atualização do gerador [L p.119].',
+                'Sem BatchNorm no critic [L p.120].'] },
+    cgan: {
+      name: 'CGAN', ref: 'L p.122–127',
+      intro: 'Uma <b>GAN condicional</b> dá informação extra (um rótulo de classe) ao gerador e ao critic. Assim dá para <b>controlar o que é gerado</b>. No livro ela é construída sobre a WGAN-GP.',
+      G: { ref: 'L p.123–124 • Ex 4-10', book: [
+        ['io', 'Entrada: z (32 números)'],
+        ['key', '<b>⊕ rótulo one-hot</b> (2 números) colado ao z → 34 números'],
+        ['', 'Reshape → 1×1×34'],
+        ['', 'Camadas transpostas · BatchNorm · LeakyReLU'],
+        ['out', 'tanh → imagem 64×64×3']], note: '' },
+      D: { ref: 'L p.123–125 • Ex 4-10 e 4-11', book: [
+        ['io', 'Entrada: imagem 64×64×3'],
+        ['key', '<b>⊕ rótulo one-hot repetido</b> em 64×64×2: entra como 2 canais extras (5 no total)'],
+        ['', 'Conv (k4, s2) em etapas · LeakyReLU · <b>sem BatchNorm</b>'],
+        ['out', 'Conv final sem sigmoid → 1 nota']], note: '' },
+      changes: ['Gerador: o rótulo é <b>colado ao vetor z</b> [L p.123].',
+                'Critic: o rótulo é repetido no formato da imagem e vira <b>canais extras</b> [L p.123].',
+                'Por que funciona: o critic sabe o que esperar. Uma imagem perfeita que contradiga o rótulo é reconhecida como falsa [L p.123–124].',
+                'Com o mesmo z, trocar o rótulo muda só o atributo controlado (Fig 4-17) [L p.126–127].'] }
+  };
+
+  function labLayers(who, variantKey) {
+    const cg = variantKey === 'cgan', w = S.cfg.loss === 'wgan';
+    const inp = who === 'G'
+      ? (cg ? ['key', 'z (2 números) <b>⊕ rótulo c</b> one-hot (2) = 4 números'] : ['io', 'z: 2 números'])
+      : (cg ? ['key', 'ponto x (2 números) <b>⊕ rótulo c</b> one-hot (2) = 4 números'] : ['io', 'ponto x: 2 números']);
+    const out = who === 'G'
+      ? ['out', 'Dense 2 → ponto falso x (saída linear)']
+      : (w ? ['out', 'Dense 1 → <b>nota livre</b> (sem sigmoid)'] : ['out', 'Dense 1 → <b>sigmoid</b> → probabilidade']);
+    return [inp, ['', 'Dense 64 · LeakyReLU'], ['', 'Dense 64 · LeakyReLU'], out];
+  }
+
+  function currentVariant() { return gan.cgan ? 'cgan' : (S.cfg.loss === 'wgan' ? 'wgan' : 'dcgan'); }
+
+  function renderArchDetail() {
+    const cur = currentVariant(), key = S.archView || cur, A = ARCH[key];
+    $('archRef').textContent = A.ref;
+    $('archTabs').innerHTML = Object.keys(ARCH).map((k) =>
+      `<button type="button" class="chip ${k === key ? 'on' : ''} ${k === cur ? 'cur' : ''}" data-k="${k}" title="${k === cur ? 'a receita que está rodando' : 'só visualizar'}">${ARCH[k].name}${k === cur ? ' ●' : ''}</button>`).join('')
+      + `<span class="note" style="align-self:center">● = a que está rodando</span>`;
+    const lay = (arr) => arr.map((l) => `<div class="lay ${l[0]}">${l[1]}</div>`).join('');
+    const net = (who, title, cls, data) => `
+      <div class="anet ${cls}">
+        <h4><span class="${cls === 'G' ? 'cG' : 'cD'}">${title}</span><span class="ref">${data.ref}</span></h4>
+        <div class="acols">
+          <div class="acol"><h6>No livro (imagens)</h6>${lay(data.book)}</div>
+          <div class="acol"><h6>Neste laboratório (2D)</h6>${lay(labLayers(who, key))}</div>
+        </div>
+        ${data.note ? `<div class="anote">${data.note}</div>` : ''}
+      </div>`;
+    const dTitle = key === 'dcgan' ? 'Discriminador' : 'Critic (discriminador sem sigmoid)';
+    $('archDetail').innerHTML = `<div class="aintro">${A.intro}</div>`
+      + net('G', 'Gerador', 'G', A.G) + net('D', dTitle, 'D', A.D)
+      + `<div class="title-xs" style="margin:2px 0 6px">O que define esta receita</div><ul class="changes">${A.changes.map((c) => `<li>${c}</li>`).join('')}</ul>`
+      + `<div class="anote" style="margin-top:8px">O laboratório usa as mesmas ideias com redes densas pequenas (sem convolução, BatchNorm ou Dropout), porque os dados são pontos 2D e não imagens.</div>`;
+    document.querySelectorAll('#cmpTable [data-c]').forEach((el) => el.classList.toggle('cur', el.dataset.c === cur));
+  }
+  $('archTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    S.archView = b.dataset.k === currentVariant() ? null : b.dataset.k;
+    renderArchDetail();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Diagrama em faixa (sempre visível): quem está aprendendo agora
+  // ---------------------------------------------------------------------------
+  function archSVG() {
+    const w = S.cfg.loss === 'wgan', cg = gan.cgan;
+    const dName = w ? 'CRITIC' : 'DISCRIMINADOR';
+    const dOut1 = w ? 'saída linear: nota livre' : 'saída sigmoid: probabilidade';
+    const outTxt = w ? 'nota ∈ ℝ' : 'D(x) ∈ (0, 1)';
+    const plus = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="9" fill="#0f172a" stroke="#a855f7" stroke-width="1.8"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" style="fill:#d8b4fe;font-size:14px;font-weight:800">+</text>`;
+    const cA = cg ? `
+        <rect class="nb nb-C" x="6" y="136" width="120" height="44" rx="10"/>
+        <text class="t-tag" x="66" y="154" text-anchor="middle" style="fill:#d8b4fe">rótulo c</text>
+        <text class="t-sub" x="66" y="171" text-anchor="middle">one-hot</text>
+        <path class="flow-c" d="M126 158 L160 158 L160 88"/>
+        ${plus(160, 76)}` : '';
+    const cB = cg ? `
+        <rect class="nb nb-C" x="590" y="200" width="220" height="34" rx="10"/>
+        <text class="t-tag" x="700" y="222" text-anchor="middle" style="fill:#d8b4fe">rótulo c entra aqui também</text>
+        <path class="flow-c" d="M700 200 L700 180" marker-end="url(#ahc)"/>` : '';
+    return `<svg viewBox="0 0 940 240" role="img" aria-label="Diagrama: ruído z entra no gerador, que produz pontos falsos; o discriminador recebe pontos reais e falsos e devolve uma nota; o sinal do discriminador volta ao gerador.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+        <marker id="aha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f59e0b"/></marker>
+        <marker id="ahc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#a855f7"/></marker>
+      </defs>
+      <rect class="nb nb-Z" x="6" y="50" width="120" height="52" rx="10"/>
+      <text class="t-tag" x="66" y="72" text-anchor="middle">ruído z</text>
+      <text class="t-sub" x="66" y="91" text-anchor="middle">z ~ N(0, I)</text>
+      ${cA}
+      <path class="flow" d="M126 76 L192 76" marker-end="url(#ah)"/>
+
+      <g id="aG" class="net-G">
+        <rect class="nb nb-G" x="194" y="32" width="204" height="94" rx="14"/>
+        <text class="t-title" x="296" y="58" text-anchor="middle">GERADOR</text>
+        <text class="t-sub" x="296" y="78" text-anchor="middle">ruído z → ponto falso x</text>
+        <text class="t-sub" x="296" y="96" text-anchor="middle">livro: ConvTranspose</text>
+        <text class="t-sub" x="296" y="113" text-anchor="middle">aqui: Dense</text>
+      </g>
+      <text id="aGs" class="t-tag" x="296" y="148" text-anchor="middle"></text>
+
+      <path class="flow" d="M398 62 L556 92" marker-end="url(#ah)"/>
+      <text class="t-sub" x="470" y="66" text-anchor="middle" style="fill:#fda4af">x falso</text>
+
+      <rect class="nb nb-R" x="194" y="170" width="204" height="52" rx="12"/>
+      <text class="t-tag" x="296" y="192" text-anchor="middle" style="fill:#7dd3fc">dados reais</text>
+      <text class="t-sub" x="296" y="210" text-anchor="middle">conjunto original</text>
+      <path class="flow" d="M398 196 L556 146" marker-end="url(#ah)"/>
+      <text class="t-sub" x="470" y="190" text-anchor="middle" style="fill:#7dd3fc">x real</text>
+      ${cg ? plus(551, 120) : ''}
+
+      <g id="aD" class="net-D">
+        <rect class="nb nb-D" x="560" y="50" width="240" height="${w ? 130 : 112}" rx="14"/>
+        <text class="t-title" x="680" y="76" text-anchor="middle">${dName}</text>
+        <text class="t-sub" x="680" y="97" text-anchor="middle">ponto x → nota</text>
+        <text class="t-sub" x="680" y="115" text-anchor="middle">${dOut1}</text>
+        <text class="t-sub" x="680" y="133" text-anchor="middle">livro: Conv • aqui: Dense</text>
+        ${w ? '<text class="t-sub" x="680" y="151" text-anchor="middle">sem BatchNorm</text>' : ''}
+      </g>
+      <text id="aDs" class="t-tag" x="878" y="160" text-anchor="middle"></text>
+      <path class="flow" d="M800 100 L840 100" marker-end="url(#ah)"/>
+      <text class="t-tag" x="884" y="96" text-anchor="middle" style="fill:#fcd34d">${outTxt}</text>
+      <text class="t-sub" x="884" y="114" text-anchor="middle">${w ? 'real: nota alta' : '1 = real'}</text>
+      <text class="t-sub" x="884" y="130" text-anchor="middle">${w ? 'falso: nota baixa' : '0 = falso'}</text>
+
+      <path class="flow-fb" d="M680 50 C680 0 296 0 296 30" marker-end="url(#aha)"/>
+      <text class="t-sub" x="488" y="38" text-anchor="middle" style="fill:#fcd34d">o sinal do D volta ao G (setas do gráfico)</text>
+      ${cB}
+    </svg>`;
+  }
+
+  function renderArchStrip() {
+    $('archStrip').innerHTML = archSVG();
+    S.archKey = '';
+    updateArchActive();
+  }
+
+  function phaseInfo() {
+    const ph = S.ph;
+    const cont = S.speed >= 3;
+    if (cont) return { key: 'cont', G: 'alt', D: 'alt' };
+    if (ph.i < 0) return { key: 'idle', G: 'idle', D: 'idle' };
+    return { key: 'p' + ph.i, G: [0, 3].includes(ph.i) ? 'on' : 'off', D: [1, 2].includes(ph.i) ? 'on' : 'off', i: ph.i };
+  }
+
+  function updateArchActive() {
+    const pi = phaseInfo();
+    const k = pi.key + '|' + S.cfg.loss;
+    if (k === S.archKey) return;
+    S.archKey = k;
+    const g = $('aG'), d = $('aD'), gs = $('aGs'), ds = $('aDs');
+    if (!g || !d) return;
+    g.classList.toggle('active', pi.G === 'on');
+    d.classList.toggle('active', pi.D === 'on');
+    const T = {
+      p0: ['→ gerando pontos', '… espera'], p1: ['❄ congelado', '→ avaliando'],
+      p2: ['❄ congelado', '✎ aprendendo'], p3: ['✎ aprendendo', '❄ congelado'],
+      cont: ['alternando com o D', 'alternando com o G'], idle: ['', '']
+    }[pi.key] || ['', ''];
+    gs.textContent = T[0]; ds.textContent = T[1];
+    const colG = pi.key === 'p3' ? '#fda4af' : (T[0].startsWith('❄') ? '#9ca3af' : '#fda4af');
+    const colD = pi.key === 'p2' ? '#fcd34d' : (T[1].startsWith('❄') ? '#9ca3af' : '#fcd34d');
+    gs.style.fill = colG; ds.style.fill = colD;
+  }
+
+  // ===========================================================================
+  // CONSTRUÇÃO / CONFIGURAÇÃO DO GAN
+  // ===========================================================================
+  function defaultHp(loss) {
+    return loss === 'wgan' ? { k: 5, lrD: 0.001, lrG: 0.0005, smooth: false } : { k: 1, lrD: 0.001, lrG: 0.001, smooth: false };
+  }
+
+  function resetPhase() {
+    S.ph = { i: -1, elapsed: 0, dur: PHASE_MS[0], running: false, p: 0 };
+    S.fakeFrom = null; S.arrowSnap = null; S.evalPts = null; S.hat = null; S.hmOld = false;
+    S.trail = []; S.trailStep = 0;
+  }
+
+  function buildRealMat() {
+    const cl = gan.cgan ? S.label : -1;
+    const lst = realPool.filter((p) => cl < 0 || p[2] === cl).slice(0, 200);
+    S.realN = lst.length;
+    S.realMat = new Float64Array(lst.length * 2);
+    lst.forEach((p, i) => { S.realMat[i * 2] = p[0]; S.realMat[i * 2 + 1] = p[1]; });
+  }
+
+  function buildGan(hp) {
+    const c = S.cfg;
+    gan = new ToyGAN({ dataset: c.dataset, cgan: c.cgan, loss: c.loss, seed: (Math.random() * 1e9) | 0 });
+    Object.assign(gan.hp, hp || defaultHp(c.loss));
+    const r = new RNG(11);
+    realPool = [];
+    for (let i = 0; i < 700; i++) realPool.push(DATASETS[c.dataset].draw(r));
+    S.label = gan.cgan ? clamp(S.label, 0, gan.nc - 1) : 0;
+    S.qualHist = []; S.lastQualStep = -999; S.quality = null; S.statusKey = ''; S.dirty = true; S.cal = null;
+    buildRealMat();
+    resetPhase();
+  }
+
+  function showToast(msg) {
+    $('toastText').textContent = msg;
+    const t = $('toast'); t.classList.add('show');
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  function setPlaying(p) {
+    S.playing = p;
+    $('playLabel').textContent = p ? '⏸ Pausar' : '▶ Treinar';
+    $('btnPlay').classList.toggle('pulse', !p && gan.step === 0);
+  }
+
+  function setStructure(patch, hp, toast) {
+    const prevLoss = S.cfg.loss;
+    Object.assign(S.cfg, patch);
+    if (S.cfg.cgan && DATASETS[S.cfg.dataset].nc < 2) S.cfg.cgan = false;
+    const keepHp = hp || (patch.loss && patch.loss !== prevLoss ? defaultHp(S.cfg.loss) : Object.assign({}, gan.hp));
+    buildGan(keepHp);
+    if (!hp && !patch.loss) gan.hp = Object.assign(gan.hp, keepHp);
+    S.archView = null;
+    setPlaying(false);
+    syncUI();
+    if (toast) showToast(toast);
+  }
+
+  // ===========================================================================
+  // UI: SINCRONIZAÇÃO
+  // ===========================================================================
+  const dsChips = $('dsChips');
+  Object.keys(DATASETS).forEach((id) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.dataset.ds = id; b.textContent = DATASETS[id].name;
+    b.addEventListener('click', () => { clearStep(); setStructure({ dataset: id }, null, 'Novo conjunto de dados: redes reiniciadas.'); });
+    dsChips.appendChild(b);
+  });
+
+  const stepsEl = $('steps');
+  STEPS.forEach((st, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'step'; b.dataset.i = i;
+    b.innerHTML = `<b>${st.tag}</b>${st.name}`;
+    b.addEventListener('click', () => applyStep(i));
+    stepsEl.appendChild(b);
+  });
+
+  function clearStep() { S.stepId = -1; renderCaption(); }
+
+  function renderCaption() {
+    const el = $('caption');
+    document.querySelectorAll('.step').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === S.stepId));
+    if (S.stepId < 0) {
+      el.innerHTML = '<p style="margin:0;color:#9ca3af">Modo livre: ajuste dados, perda e hiperparâmetros à vontade. Volte ao roteiro quando quiser.</p>';
+      return;
+    }
+    const st = STEPS[S.stepId];
+    const sp = st.speed > 2
+      ? `<div class="speednote">⏩ Este passo precisa de muitas iterações, então a velocidade foi ajustada para <b>${st.speed}</b>. Para ver as 4 fases uma a uma, volte a velocidade para 1.</div>` : '';
+    el.innerHTML = `<div class="row between wrap" style="gap:8px"><h3>${st.tag}. ${st.name}</h3><span class="ref">${st.ref}</span></div>
+      <p>${st.text}</p><div class="watch">O que observar</div><ul>${st.watch.map((w) => `<li>${w}</li>`).join('')}</ul>${sp}`;
+  }
+
+  function applyStep(i) {
+    const st = STEPS[i];
+    S.stepId = i;
+    S.label = 0;
+    S.speed = st.speed;
+    S.archView = null;
+    Object.assign(S.cfg, st.cfg);
+    buildGan(Object.assign({}, st.hp));
+    syncUI();
+    setPlaying(true);
+    renderCaption();
+  }
+
+  function setSwitch(el, on) { el.setAttribute('aria-checked', on ? 'true' : 'false'); }
+
+  function syncUI() {
+    const c = S.cfg;
+    document.querySelectorAll('#dsChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.ds === c.dataset));
+    $('dsHint').textContent = 'Conjunto escolhido: ' + DATASETS[c.dataset].name + '. ' + DATASETS[c.dataset].hint;
+
+    $('lossBCE').className = c.loss === 'bce' ? 'on-sky' : '';
+    $('lossWGAN').className = c.loss === 'wgan' ? 'on-em' : '';
+    $('lossName').textContent = c.loss === 'bce' ? 'Binary Cross-Entropy' : 'Wasserstein + Gradient Penalty (λ = 10)';
+    $('lossHint').innerHTML = c.loss === 'bce'
+      ? '<b>BCE:</b> o discriminador termina em <b>sigmoid</b> (probabilidade 0 a 1); rótulos real = 1 e falso = 0 [L p.104].'
+      : '<b>Wasserstein + GP:</b> o discriminador vira <b>critic</b>, sem sigmoid (nota livre); rótulos 1 e −1; penalidade de gradiente; k = 5 passos do critic [L p.114–121].';
+
+    const canCgan = DATASETS[c.dataset].nc > 1;
+    setSwitch($('swCGAN'), gan.cgan);
+    $('swCGAN').disabled = !canCgan;
+    $('labelRow').classList.toggle('hidden', !gan.cgan);
+    $('lab0').className = S.label === 0 ? 'on-sky' : '';
+    $('lab1').className = S.label === 1 ? 'on-vio' : '';
+
+    const hp = gan.hp;
+    $('slK').value = hp.k; $('vK').textContent = hp.k;
+    $('slLrD').value = sliderFromLr(hp.lrD); $('vLrD').textContent = hp.lrD.toFixed(4);
+    $('slLrG').value = sliderFromLr(hp.lrG); $('vLrG').textContent = hp.lrG.toFixed(4);
+    $('slSpeed').value = S.speed; $('vSpeed').textContent = SPEED_NAMES[S.speed - 1];
+    setSwitch($('swSmooth'), hp.smooth);
+    $('swSmooth').disabled = c.loss === 'wgan';
+
+    $('tgHeat').classList.toggle('on', S.view.heat);
+    $('tgArrows').classList.toggle('on', S.view.arrows);
+    $('tgColorZ').classList.toggle('on', S.view.colorZ);
+    $('tgTrail').classList.toggle('on', S.view.trail);
+    $('legendFake').style.background = S.view.colorZ ? 'conic-gradient(#f43f5e,#f59e0b,#10b981,#38bdf8,#a855f7,#f43f5e)' : COL.rose;
+
+    const badge = $('modeBadge'), txt = $('modeBadgeText');
+    if (c.loss === 'bce') { badge.style.borderColor = 'rgba(56,189,248,.45)'; badge.style.color = '#7dd3fc'; }
+    else { badge.style.borderColor = 'rgba(16,185,129,.5)'; badge.style.color = '#6ee7b7'; }
+    txt.textContent = (gan.cgan ? 'CGAN • ' : '') + (c.loss === 'bce' ? 'GAN clássica (BCE)' : 'WGAN-GP (critic)');
+    $('lgD').textContent = c.loss === 'bce' ? 'perda D' : 'perda do critic';
+    $('btnPlay').classList.toggle('pulse', !S.playing && gan.step === 0);
+
+    // quadro de alvos
+    const w = c.loss === 'wgan';
+    $('lbDRealV').textContent = w ? '+1' : (hp.smooth ? '0,9' : '1');
+    $('lbDFakeV').textContent = w ? '−1' : (hp.smooth ? '0,1' : '0');
+    $('lbGV').textContent = w ? 'nota alta' : '1';
+    $('histTitle').textContent = w ? 'Notas que o critic dá' : 'Notas que o D dá';
+    $('histCap').innerHTML = w
+      ? 'Notas livres (sem sigmoid). A <b>distância entre as médias</b> das duas curvas estima a distância de Wasserstein: quanto menor, melhor o G.'
+      : 'Quanto mais perto de 1, mais o D acha que é real. Se as duas curvas se juntam em <b>0,5</b>, o D não distingue mais: o G venceu.';
+
+    renderArchStrip();
+    renderArchDetail();
+    updateFormulas();
+    S.phaseKey = '';
+    S.dirty = true;
+  }
+
+  function updateFormulas() {
+    const f = $('formulas');
+    if (S.cfg.loss === 'bce') {
+      f.innerHTML = `<b>D</b> minimiza −E[log D(x)] − E[log(1 − D(G(z)))]<br><b>G</b> minimiza −E[log D(G(z))]<br><i>rótulos: real = 1, falso = 0 ${gan.hp.smooth ? '(suavizados: 0,9 / 0,1)' : ''}</i> [L p.114]`;
+    } else {
+      f.innerHTML = `<b>critic</b> minimiza E[D(G(z))] − E[D(x)] + <i>λ</i>·E[(‖∇D(x̂)‖₂ − 1)²]<br><b>G</b> minimiza −E[D(G(z))]<br><i>x̂ = ponto sorteado na reta entre real e falso • rótulos 1 e −1 • sem sigmoid</i> [L p.114–118]`;
+    }
+    $('chartNote').innerHTML = S.cfg.loss === 'bce'
+      ? 'Na BCE as perdas ficam presas perto de valores fixos (0,69 ≈ discriminador chutando) e dizem pouco sobre a qualidade. Quem acompanha a qualidade é a cobertura (verde).'
+      : 'Na perda de Wasserstein a perda do critic sobe suave para perto de 0 e acompanha a melhora da cobertura (verde): "uma perda significativa que correlaciona com a qualidade" [L p.113, 122].';
+  }
+
+  // ===========================================================================
+  // EVENTOS DOS CONTROLES
+  // ===========================================================================
+  $('lossBCE').addEventListener('click', () => { if (S.cfg.loss !== 'bce') { clearStep(); setStructure({ loss: 'bce' }, null, 'BCE: receita clássica (k = 1).'); } });
+  $('lossWGAN').addEventListener('click', () => { if (S.cfg.loss !== 'wgan') { clearStep(); setStructure({ loss: 'wgan' }, null, 'Wasserstein + GP: critic treinado k = 5 vezes por passo do gerador.'); } });
+  $('swCGAN').addEventListener('click', () => {
+    if (DATASETS[S.cfg.dataset].nc < 2) { showToast('Esse conjunto não tem classes: escolha outro para usar a CGAN.'); return; }
+    clearStep();
+    setStructure({ cgan: !gan.cgan }, null, !gan.cgan ? 'CGAN: o rótulo agora entra no gerador e no discriminador.' : 'CGAN desligada.');
+  });
+  const setLabel = (v) => { S.label = v; S.fakeFrom = null; S.evalPts = null; S.trail = []; S.trailStep = gan.step; buildRealMat(); syncUI(); };
+  $('lab0').addEventListener('click', () => setLabel(0));
+  $('lab1').addEventListener('click', () => setLabel(1));
+
+  $('btnPlay').addEventListener('click', () => setPlaying(!S.playing));
+  $('btnNext').addEventListener('click', () => {
+    if (S.speed >= 3) { S.speed = 1; $('slSpeed').value = 1; $('vSpeed').textContent = SPEED_NAMES[0]; showToast('Velocidade 1: o avanço fase a fase só existe nas velocidades 1 e 2.'); }
+    setPlaying(false);
+    if (S.ph.running) { S.ph.elapsed = S.ph.dur; S.ph.running = false; S.ph.p = 1; }
+    startPhase((S.ph.i + 1) % 4);
+    $('btnPlay').classList.remove('pulse');
+  });
+  $('btnStep1').addEventListener('click', () => { setPlaying(false); fullIteration(1); });
+  $('btnStep50').addEventListener('click', () => { setPlaying(false); fullIteration(50); });
+  function fullIteration(n) {
+    S.ph.running = false; S.ph.i = -1; S.fakeFrom = null;
+    for (let i = 0; i < n; i++) gan.trainIteration();
+    $('btnPlay').classList.remove('pulse'); S.dirty = true;
+  }
+  $('btnRestart').addEventListener('click', () => { buildGan(Object.assign({}, gan.hp)); setPlaying(false); syncUI(); showToast('Redes reiniciadas com pesos novos.'); });
+
+  $('slSpeed').addEventListener('input', (e) => {
+    S.speed = Number(e.target.value); $('vSpeed').textContent = SPEED_NAMES[S.speed - 1];
+    S.ph.running = false; S.ph.i = -1; S.fakeFrom = null; S.hmOld = false; S.dirty = true;
+  });
+  $('slK').addEventListener('input', (e) => { gan.hp.k = Number(e.target.value); $('vK').textContent = gan.hp.k; clearStep(); S.phaseKey = ''; });
+  $('slLrD').addEventListener('input', (e) => { gan.hp.lrD = lrFromSlider(Number(e.target.value)); $('vLrD').textContent = gan.hp.lrD.toFixed(4); clearStep(); });
+  $('slLrG').addEventListener('input', (e) => { gan.hp.lrG = lrFromSlider(Number(e.target.value)); $('vLrG').textContent = gan.hp.lrG.toFixed(4); clearStep(); });
+  $('swSmooth').addEventListener('click', () => { gan.hp.smooth = !gan.hp.smooth; syncUI(); clearStep(); });
+
+  $('tgHeat').addEventListener('click', () => { S.view.heat = !S.view.heat; syncUI(); });
+  $('tgArrows').addEventListener('click', () => { S.view.arrows = !S.view.arrows; syncUI(); });
+  $('tgColorZ').addEventListener('click', () => { S.view.colorZ = !S.view.colorZ; syncUI(); });
+  $('tgTrail').addEventListener('click', () => { S.view.trail = !S.view.trail; syncUI(); });
+
+  $('btnWeaken').addEventListener('click', () => {
+    gan.hp.lrD = Math.max(5e-5, gan.hp.lrD / 3);
+    if (S.cfg.loss === 'bce') gan.hp.smooth = true;
+    gan.hp.k = Math.max(1, gan.hp.k - 1);
+    clearStep(); syncUI(); setPlaying(true);
+    showToast('Discriminador enfraquecido: menor taxa de aprendizado' + (S.cfg.loss === 'bce' ? ', rótulos suavizados' : '') + ' e k menor.');
+  });
+  $('btnStrengthen').addEventListener('click', () => {
+    gan.hp.lrD = Math.min(0.01, gan.hp.lrD * 2);
+    gan.hp.lrG = Math.max(5e-5, gan.hp.lrG / 2);
+    gan.hp.k = Math.min(5, gan.hp.k + 1);
+    clearStep(); syncUI(); setPlaying(true);
+    showToast('Discriminador fortalecido: k maior, taxa do D maior e taxa do G menor.');
+  });
+
+  $('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => showToast('Tela cheia bloqueada pelo navegador.'));
+    else document.exitFullscreen().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => { $('labelFullscreen').textContent = document.fullscreenElement ? 'Sair da Tela Cheia' : 'Tela Cheia'; });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!S.playing); }
+    else if (e.key === 'r' || e.key === 'R') { $('btnRestart').click(); }
+    else if (e.key === 'ArrowRight') { $('btnNext').click(); }
+  });
+
+  // ===========================================================================
+  // FASES DO TREINO (velocidades 1 e 2)
+  // ===========================================================================
+  function phaseDescHTML() {
+    const pi = phaseInfo(), w = S.cfg.loss === 'wgan', k = gan.hp.k;
+    const D = w ? 'critic' : 'discriminador';
+    if (pi.key === 'cont') return '<b>Modo contínuo</b> (velocidade 3 ou mais): as 4 fases se repetem sem pausa, por isso os pontos "tremem". Volte para a velocidade 1 ou 2 para ver cada fase.';
+    if (pi.key === 'idle') return 'Cada iteração de treino tem <b>4 fases</b>: o gerador cria, o ' + D + ' avalia, o ' + D + ' aprende e o gerador aprende. Pressione <b>▶ Treinar</b> para vê-las em sequência ou <b>▸ Fase</b> para avançar manualmente.';
+    switch (pi.i) {
+      case 0: return '<b>1. O gerador cria.</b> Cada ruído <b>z</b> vira um ponto falso x = G(z). Os pontos coloridos são essas saídas.';
+      case 1: return w
+        ? '<b>2. O critic avalia.</b> Ele dá uma <b>nota livre</b> a pontos reais e a pontos falsos. Alvos: reais = +1, falsos = −1.'
+        : '<b>2. O discriminador avalia.</b> Ele dá a cada ponto uma nota de 0 a 1 (chance de ser real). Alvos: reais = 1, falsos = 0.';
+      case 2: return '<b>3. O ' + D + ' aprende</b>' + (k > 1 ? ' (' + k + ' passos seguidos)' : '') + '. <b>Só ele muda</b>: o gerador está congelado ❄. Ele aprende a separar reais de falsos, então o <b>fundo</b> se atualiza.'
+        + (w ? ' A penalidade de gradiente é medida nos pontos <b>x̂</b> entre um real e um falso.' : '');
+      default: return '<b>4. O gerador aprende.</b> <b>Só ele muda</b>: o ' + D + ' está congelado ❄. Os falsos andam na direção das <b>setas</b>, onde o ' + D + ' daria nota maior.';
+    }
+  }
+
+  function updatePhaseUI() {
+    const pi = phaseInfo();
+    const key = pi.key + '|' + S.cfg.loss + '|' + gan.hp.k;
+    if (key === S.phaseKey) return;
+    S.phaseKey = key;
+    document.querySelectorAll('#phaseStrip .ph').forEach((el) => {
+      const i = Number(el.dataset.p);
+      el.classList.remove('on-G', 'on-D', 'cont');
+      if (pi.key === 'cont') el.classList.add('cont');
+      else if (pi.i === i) el.classList.add(i === 0 || i === 3 ? 'on-G' : 'on-D');
+    });
+    $('phaseDesc').innerHTML = phaseDescHTML();
+    // quadro de alvos
+    $('lbDReal').className = 'lb' + (pi.i === 1 || pi.i === 2 ? ' hotD' : '');
+    $('lbDFake').className = 'lb' + (pi.i === 1 || pi.i === 2 ? ' hotD' : '');
+    $('lbG').className = 'lb' + (pi.i === 3 ? ' hotG' : '');
+    const notes = { 0: '↻ z → gerador → pontos falsos', 1: 'cada rótulo mostra a nota que o ' + (S.cfg.loss === 'wgan' ? 'critic' : 'D') + ' deu e o alvo',
+      2: S.cfg.loss === 'wgan' ? '◆ x̂ = ponto entre um real e um falso (penalidade de gradiente)' : 'o fundo está sendo atualizado',
+      3: 'setas = sinal do D • linhas finas = rastro dos pontos' };
+    const hn = $('hudNote');
+    if (pi.key === 'cont') hn.textContent = 'treino contínuo';
+    else if (pi.key === 'idle') hn.textContent = S.playing ? 'iniciando…' : 'Pressione ▶ Treinar (ou Espaço)';
+    else hn.textContent = notes[pi.i];
+    updateArchActive();
+  }
+
+  function startPhase(i) {
+    const ph = S.ph;
+    ph.i = i; ph.elapsed = 0; ph.running = true; ph.p = 0;
+    ph.dur = PHASE_MS[S.speed === 1 ? 0 : 1];
+    enterPhase(i);
+    S.phaseKey = '';
+  }
+
+  function enterPhase(i) {
+    S.fakeFrom = null; S.evalPts = null; S.hat = null;
+    if (i === 1) {
+      // notas dadas pelo D a 4 pontos reais e 4 falsos
+      const live = gan.generateFixed(S.label);
+      const R = [], F = [];
+      const n = S.realN;
+      for (let j = 0; j < 4; j++) { const id = Math.min(n - 1, Math.floor((j + 0.5) * n / 4)); R.push([S.realMat[id * 2], S.realMat[id * 2 + 1]]); }
+      [8, 41, 77, 104].forEach((id) => F.push([live[id * 2], live[id * 2 + 1]]));
+      const X = new Float64Array(16);
+      R.concat(F).forEach((p, j) => { X[j * 2] = p[0]; X[j * 2 + 1] = p[1]; });
+      const sc = gan.discBatch(X, 8, S.label);
+      S.evalPts = { R: R.map((p, j) => ({ x: p[0], y: p[1], s: sc[j] })), F: F.map((p, j) => ({ x: p[0], y: p[1], s: sc[4 + j] })) };
+    } else if (i === 2) {
+      // guarda o fundo antigo, treina o D e atualiza o fundo
+      hmOldCtx.clearRect(0, 0, HM, HM); hmOldCtx.drawImage(hmCanvas, 0, 0);
+      S.hmOld = true;
+      gan.dPhase();
+      updateHeatmap(gan.generateFixed(S.label));
+      S.hat = gan.lastHat;
+    } else if (i === 3) {
+      S.arrowSnap = gan.fakeGradients(S.label);
+      S.fakeFrom = gan.generateFixed(S.label);
+      gan.gPhase();
+      S.dirty = true;
+    }
+  }
+
+  function advancePhases(dt) {
+    const ph = S.ph;
+    if (ph.running) {
+      ph.elapsed += dt;
+      ph.p = clamp(ph.elapsed / ph.dur, 0, 1);
+      if (ph.elapsed >= ph.dur) { ph.running = false; ph.p = 1; }
+    }
+    if (S.playing && !ph.running) startPhase((ph.i + 1) % 4);
+  }
+
+  // ===========================================================================
+  // GEOMETRIA / CANVAS
+  // ===========================================================================
+  const dataCanvas = $('dataCanvas'), dctx = dataCanvas.getContext('2d'), dataWrap = $('dataWrap');
+  const zCanvas = $('zCanvas'), zctx = zCanvas.getContext('2d');
+  const histCanvas = $('histCanvas'), hctx = histCanvas.getContext('2d');
+  const chartCanvas = $('chartCanvas'), cctx = chartCanvas.getContext('2d');
+  const HM = 36;
+  const hmCanvas = document.createElement('canvas'); hmCanvas.width = HM; hmCanvas.height = HM;
+  const hmCtx = hmCanvas.getContext('2d');
+  const hmOldCanvas = document.createElement('canvas'); hmOldCanvas.width = HM; hmOldCanvas.height = HM;
+  const hmOldCtx = hmOldCanvas.getContext('2d');
+
+  function fit(canvas, w, h) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.max(50, Math.floor(w)), H = Math.max(50, Math.floor(h));
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+    return { W, H, dpr };
+  }
+  const geom = (w, h) => { const size = Math.min(w, h); return { cx: w / 2, cy: h / 2, s: (size * 0.47) / DOMAIN }; };
+  const toX = (g, x) => g.cx + x * g.s;
+  const toY = (g, y) => g.cy - y * g.s;
+
+  // Cores fixas de cada ruído z (400 pontos)
+  const zColors = [];
+  function initZColors() {
+    const probe = new ToyGAN({ dataset: 'gauss', seed: 1 });
+    for (let i = 0; i < 400; i++) zColors.push(zColor(probe.zFixed[i * 2], probe.zFixed[i * 2 + 1]));
+    S.zFixed = probe.zFixed;
+  }
+  initZColors();
+
+  // Calibração do mapa de calor
+  function heatCalib(fake) {
+    if (S.cfg.loss === 'bce') return { mid: 0, scl: 1, bce: true };
+    const n = S.realN;
+    const sr = gan.discBatch(S.realMat, n, S.label);
+    const sf = gan.discBatch(fake, 400, S.label);
+    let mr = 0, mf = 0;
+    for (let i = 0; i < n; i++) mr += sr[i] / n;
+    for (let i = 0; i < 400; i++) mf += sf[i] / 400;
+    return { mid: (mr + mf) / 2, scl: Math.max(1e-3, Math.abs(mr - mf)) / 1.3, bce: false, mr, mf };
+  }
+  function scoreToP(l, cal) { return cal.bce ? sigmoid(l) : sigmoid((l - cal.mid) / cal.scl); }
+
+  function updateHeatmap(fake) {
+    const cal = heatCalib(fake);
+    S.cal = cal;
+    const logits = gan.discGrid(HM, S.label);
+    const img = hmCtx.createImageData(HM, HM);
+    for (let i = 0; i < HM * HM; i++) {
+      const p = scoreToP(logits[i], cal);
+      const t = 2 * p - 1;
+      const a = Math.pow(Math.abs(t), 0.85) * 0.62;
+      if (t >= 0) { img.data[i * 4] = 56; img.data[i * 4 + 1] = 189; img.data[i * 4 + 2] = 248; }
+      else { img.data[i * 4] = 244; img.data[i * 4 + 1] = 63; img.data[i * 4 + 2] = 94; }
+      img.data[i * 4 + 3] = Math.round(a * 255);
+    }
+    hmCtx.putImageData(img, 0, 0);
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    if (len < 3) return;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const h = Math.min(7, len * 0.5);
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - h * Math.cos(ang - 0.45), y2 - h * Math.sin(ang - 0.45));
+    ctx.lineTo(x2 - h * Math.cos(ang + 0.45), y2 - h * Math.sin(ang + 0.45));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawBadge(ctx, W, H, x, y, text, color, placed) {
+    ctx.save();
+    ctx.font = '600 10.5px "JetBrains Mono", monospace';
+    const w = ctx.measureText(text).width + 10, h = 17;
+    const cands = [[9, -h - 5], [9, 7], [-w - 9, -h - 5], [-w - 9, 7], [9, -h - 26], [9, 28], [-w - 9, -h - 26], [-w - 9, 28],
+                   [9, -h - 47], [9, 49], [-w - 9, -h - 47], [-w - 9, 49], [9, -h - 68], [9, 70], [-w - 9, -h - 68], [-w - 9, 70]];
+    let best = null;
+    for (const c of cands) {
+      const bx = x + c[0], by = y + c[1];
+      if (bx < 4 || bx + w > W - 4 || by < 4 || by + h > H - 4) continue;
+      if (placed.some((r) => bx < r[0] + r[2] + 3 && bx + w + 3 > r[0] && by < r[1] + r[3] + 3 && by + h + 3 > r[1])) continue;
+      best = [bx, by]; break;
+    }
+    if (!best) best = [clamp(x + 9, 4, W - w - 4), clamp(y - h - 5, 4, H - h - 4)];
+    placed.push([best[0], best[1], w, h]);
+    // linha ligando o ponto ao seu rótulo
+    ctx.strokeStyle = color; ctx.globalAlpha *= 0.7; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(clamp(x, best[0], best[0] + w), clamp(y, best[1], best[1] + h)); ctx.stroke();
+    ctx.globalAlpha /= 0.7;
+    ctx.fillStyle = 'rgba(11,15,25,.95)'; ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(best[0], best[1], w, h, 6); else ctx.rect(best[0], best[1], w, h); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f3f4f6'; ctx.textBaseline = 'middle'; ctx.fillText(text, best[0] + 5, best[1] + h / 2 + 0.5);
+    ctx.restore();
+  }
+
+  // Rastro: guarda as posições dos falsos a cada poucas iterações
+  function recordTrail(live) {
+    if (gan.step === S.trailStep) return;
+    const every = S.speed < 3 ? 1 : (S.speed === 3 ? 2 : (S.speed === 4 ? 3 : 5));
+    if (S.trail.length === 0 && S.fakeFrom) S.trail.push(S.fakeFrom.slice(0, NSHOW * 2));
+    S.trailStep = gan.step;
+    if (gan.step % every !== 0 && S.trail.length > 0) return;
+    S.trail.push(live.slice(0, NSHOW * 2));
+    if (S.trail.length > 18) S.trail.shift();
+  }
+
+  // Posições exibidas dos falsos (na fase 4 elas deslizam do antes para o depois)
+  function displayFake() {
+    const live = gan.generateFixed(S.label);
+    S.live = live;
+    if (S.speed < 3 && S.ph.i === 3 && S.fakeFrom) {
+      const t = ease(clamp(S.ph.p / 0.8, 0, 1));
+      const out = new Float64Array(live.length);
+      for (let i = 0; i < live.length; i++) out[i] = lerp(S.fakeFrom[i], live[i], t);
+      return out;
+    }
+    return live;
+  }
+
+  // ===========================================================================
+  // RENDER: ESPAÇO DE DADOS
+  // ===========================================================================
+  function renderData(fake) {
+    const rect = dataWrap.getBoundingClientRect();
+    const { W, H, dpr } = fit(dataCanvas, rect.width, rect.height);
+    const ctx = dctx;
+    const phased = S.speed < 3, pi = S.ph.i, pp = S.ph.p;
+    ctx.save(); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#0b0f19'; ctx.fillRect(0, 0, W, H);
+    const g = geom(W, H);
+    const x0 = toX(g, -DOMAIN), y0 = toY(g, DOMAIN), side = 2 * DOMAIN * g.s;
+
+    // fundo: opinião do discriminador (na fase 3 o fundo antigo se dissolve no novo)
+    if (S.view.heat) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x0, y0, side, side); ctx.clip();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      if (phased && S.hmOld && pi === 2 && pp < 1) {
+        ctx.globalAlpha = 1 - ease(pp); ctx.drawImage(hmOldCanvas, x0, y0, side, side);
+        ctx.globalAlpha = ease(pp); ctx.drawImage(hmCanvas, x0, y0, side, side);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.drawImage(hmCanvas, x0, y0, side, side);
+      }
+      ctx.restore();
+    }
+    // moldura e grade
+    ctx.strokeStyle = 'rgba(55,65,81,.8)'; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, side, side);
+    ctx.font = '10px "JetBrains Mono", monospace';
+    for (let i = -3; i <= 3; i++) {
+      ctx.strokeStyle = i === 0 ? 'rgba(148,163,184,.30)' : 'rgba(31,41,55,.75)';
+      ctx.beginPath(); ctx.moveTo(toX(g, i), y0); ctx.lineTo(toX(g, i), y0 + side); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, toY(g, i)); ctx.lineTo(x0 + side, toY(g, i)); ctx.stroke();
+      if (i !== 0) { ctx.fillStyle = '#4b5563'; ctx.fillText(String(i), toX(g, i) + 3, toY(g, 0) + 12); ctx.fillText(String(i), toX(g, 0) + 5, toY(g, i) - 3); }
+    }
+
+    // pontos reais (na CGAN, a classe selecionada em destaque)
+    for (let i = 0; i < realPool.length; i++) {
+      const p = realPool[i];
+      let color = COL.sky, alpha = 0.7;
+      if (gan.cgan) { color = classColor(p[2]); alpha = p[2] === S.label ? 0.85 : 0.14; }
+      ctx.globalAlpha = alpha; ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(toX(g, p[0]), toY(g, p[1]), 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // fase 3 (critic): pontos interpolados x̂ da penalidade de gradiente
+    if (phased && pi === 2 && S.hat && S.cfg.loss === 'wgan') {
+      const nShow = Math.ceil(S.hat.length * Math.min(1, pp * 2.5));
+      for (let j = 0; j < nShow; j++) {
+        const h = S.hat[j];
+        ctx.save();
+        ctx.strokeStyle = 'rgba(248,250,252,.38)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(toX(g, h[0]), toY(g, h[1])); ctx.lineTo(toX(g, h[2]), toY(g, h[3])); ctx.stroke();
+        ctx.setLineDash([]);
+        const cx = toX(g, h[4]), cy = toY(g, h[5]);
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#0b0f19'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 5.5); ctx.lineTo(cx + 5.5, cy); ctx.lineTo(cx, cy + 5.5); ctx.lineTo(cx - 5.5, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (j === 0) { ctx.fillStyle = '#f8fafc'; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.fillText('x̂', cx + 8, cy - 6); }
+        ctx.restore();
+      }
+    }
+
+    // rastro do caminho recente de cada falso e setas do sinal
+    const showArrows = S.view.arrows && (!phased || pi === 3);
+    if (S.view.trail && S.trail.length > 0) {
+      const T = S.trail, nT = T.length;
+      const trailK = !phased ? 0.7 : (pi === 1 || pi === 2 ? 0.3 : 1);
+      ctx.save(); ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+      for (let i = 0; i < NSHOW; i++) {
+        const col = S.view.colorZ ? zColors[i] : COL.rose;
+        ctx.strokeStyle = col;
+        for (let k = 0; k < nT; k++) {
+          const ax = T[k][i * 2], ay = T[k][i * 2 + 1];
+          const bx = k + 1 < nT ? T[k + 1][i * 2] : fake[i * 2], by = k + 1 < nT ? T[k + 1][i * 2 + 1] : fake[i * 2 + 1];
+          ctx.globalAlpha = (0.08 + 0.5 * ((k + 1) / nT)) * trailK;
+          ctx.beginPath(); ctx.moveTo(toX(g, ax), toY(g, ay)); ctx.lineTo(toX(g, bx), toY(g, by)); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    if (showArrows) {
+      const fg = phased && S.arrowSnap ? S.arrowSnap : gan.fakeGradients(S.label);
+      const fade = phased ? clamp(pp * 4, 0, 1) * (pp > 0.85 ? 1 - (pp - 0.85) / 0.15 * 0.6 : 1) : 1;
+      for (let i = 0; i < NSHOW; i += 2) {
+        const gx = fg.g[i * 2], gy = fg.g[i * 2 + 1];
+        const mag = Math.hypot(gx, gy);
+        if (mag < 1e-9) continue;
+        const L = 0.2 + 0.6 * clamp(mag / 0.6, 0, 1);
+        const x = fg.pts[i * 2], y = fg.pts[i * 2 + 1];
+        if (Math.abs(x) > DOMAIN || Math.abs(y) > DOMAIN) continue;
+        const al = (0.3 + 0.55 * clamp(mag / 0.25, 0, 1)) * fade;
+        drawArrow(ctx, toX(g, x), toY(g, y), toX(g, x + (gx / mag) * L), toY(g, y + (gy / mag) * L), `rgba(248,250,252,${al.toFixed(2)})`, 1.6);
+      }
+    }
+
+    // pontos falsos G(z) (cor = ruído z de origem)
+    for (let i = 0; i < NSHOW; i++) {
+      const x = fake[i * 2], y = fake[i * 2 + 1];
+      if (!isFinite(x) || !isFinite(y)) continue;
+      const px = toX(g, clamp(x, -DOMAIN - 1, DOMAIN + 1)), py = toY(g, clamp(y, -DOMAIN - 1, DOMAIN + 1));
+      if (phased && pi === 0 && pp < 1) {   // pulso: o gerador acabou de criar estes pontos
+        ctx.strokeStyle = S.view.colorZ ? zColors[i] : COL.rose; ctx.globalAlpha = (1 - pp) * 0.85; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(px, py, 4 + 16 * ease(pp), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = S.view.colorZ ? zColors[i] : COL.rose;
+      ctx.strokeStyle = 'rgba(11,15,25,.85)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // fase 2: notas do D para alguns reais e falsos
+    if (phased && pi === 1 && S.evalPts) {
+      const w = S.cfg.loss === 'wgan';
+      const a = clamp(pp * 4, 0, 1), placed = [];
+      ctx.save(); ctx.globalAlpha = a;
+      S.evalPts.R.forEach((p) => {
+        const x = toX(g, p.x), y = toY(g, p.y);
+        ctx.strokeStyle = COL.sky; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+        const label = w ? `${p.s >= 0 ? '+' : ''}${p.s.toFixed(1).replace('.', ',')} → alvo +1` : `${fmt2(sigmoid(p.s))} → alvo 1`;
+        drawBadge(ctx, W, H, x, y, label, COL.sky, placed);
+      });
+      S.evalPts.F.forEach((p) => {
+        const x = toX(g, clamp(p.x, -DOMAIN, DOMAIN)), y = toY(g, clamp(p.y, -DOMAIN, DOMAIN));
+        ctx.strokeStyle = COL.rose; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
+        const label = w ? `${p.s >= 0 ? '+' : ''}${p.s.toFixed(1).replace('.', ',')} → alvo −1` : `${fmt2(sigmoid(p.s))} → alvo 0`;
+        drawBadge(ctx, W, H, x, y, label, COL.rose, placed);
+      });
+      ctx.restore();
+    }
+    ctx.restore();
+    S.geomData = g;
+  }
+
+  // ===========================================================================
+  // RENDER: ENTRADA z (fixa) E HISTOGRAMA DE NOTAS
+  // ===========================================================================
+  function renderZ() {
+    const rect = zCanvas.getBoundingClientRect();
+    const { W, H, dpr } = fit(zCanvas, rect.width, rect.height);
+    const ctx = zctx;
+    ctx.save(); ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+    const s = (H * 0.46) / 3, cx = W / 2, cy = H / 2;
+    ctx.strokeStyle = 'rgba(148,163,184,.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+    ctx.setLineDash([4, 4]);
+    [1, 2].forEach((r, k) => { ctx.strokeStyle = k ? 'rgba(56,189,248,.3)' : 'rgba(16,185,129,.5)'; ctx.beginPath(); ctx.arc(cx, cy, r * s, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.setLineDash([]);
+    for (let i = 0; i < NSHOW; i++) {
+      ctx.fillStyle = S.view.colorZ ? zColors[i] : COL.rose;
+      ctx.beginPath(); ctx.arc(cx + S.zFixed[i * 2] * s, cy - S.zFixed[i * 2 + 1] * s, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(52,211,153,.85)'; ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.fillText('z ~ N(0, I)', 6, 12);
+    ctx.restore();
+  }
+
+  function renderHist(fake) {
+    const rect = histCanvas.getBoundingClientRect();
+    const { W, H, dpr } = fit(histCanvas, rect.width, rect.height);
+    const ctx = hctx, bce = S.cfg.loss === 'bce';
+    ctx.save(); ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+    const nr = S.realN;
+    const sr = gan.discBatch(S.realMat, nr, S.label), sf = gan.discBatch(fake, 400, S.label);
+    const vr = bce ? Array.from(sr, sigmoid) : Array.from(sr), vf = bce ? Array.from(sf, sigmoid) : Array.from(sf);
+    let lo = 0, hi = 1;
+    if (!bce) {
+      const all = vr.concat(vf);
+      lo = percentile(all, 0.02); hi = percentile(all, 0.98);
+      if (hi - lo < 1) { const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
+      const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    }
+    const B = 22, padL = 4, padR = 4, padT = 6, padB = 18;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const dens = (v) => {
+      const c = new Float64Array(B);
+      v.forEach((x) => { const b = clamp(Math.floor(((x - lo) / (hi - lo)) * B), 0, B - 1); c[b]++; });
+      const sm = new Float64Array(B);
+      for (let i = 0; i < B; i++) sm[i] = (c[Math.max(0, i - 1)] + 2 * c[i] + c[Math.min(B - 1, i + 1)]) / 4 / v.length;
+      return sm;
+    };
+    const dr = dens(vr), df = dens(vf);
+    const mx = Math.max(1e-6, ...dr, ...df);
+    const xAt = (i) => padL + ((i + 0.5) / B) * iw;
+    const yAt = (d) => padT + ih - (d / mx) * ih * 0.95;
+    const fillCurve = (d, color) => {
+      ctx.beginPath(); ctx.moveTo(xAt(0), padT + ih);
+      for (let i = 0; i < B; i++) ctx.lineTo(xAt(i), yAt(d[i]));
+      ctx.lineTo(xAt(B - 1), padT + ih); ctx.closePath();
+      ctx.globalAlpha = 0.28; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = 0; i < B; i++) i ? ctx.lineTo(xAt(i), yAt(d[i])) : ctx.moveTo(xAt(i), yAt(d[i]));
+      ctx.stroke();
+    };
+    fillCurve(dr, COL.sky); fillCurve(df, COL.rose);
+    ctx.font = '9px "JetBrains Mono", monospace'; ctx.fillStyle = '#9ca3af';
+    ctx.strokeStyle = 'rgba(31,41,55,.9)'; ctx.beginPath(); ctx.moveTo(padL, padT + ih); ctx.lineTo(W - padR, padT + ih); ctx.stroke();
+    const xv = (v) => padL + ((v - lo) / (hi - lo)) * iw;
+    if (bce) {
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(156,163,175,.6)';
+      ctx.beginPath(); ctx.moveTo(xv(0.5), padT); ctx.lineTo(xv(0.5), padT + ih); ctx.stroke(); ctx.setLineDash([]);
+      ctx.textAlign = 'left'; ctx.fillText('0 falso', padL, H - 5);
+      ctx.textAlign = 'center'; ctx.fillText('0,5', xv(0.5), H - 5);
+      ctx.textAlign = 'right'; ctx.fillText('real 1', W - padR, H - 5);
+    } else {
+      const mr = vr.reduce((a, b) => a + b, 0) / vr.length, mf = vf.reduce((a, b) => a + b, 0) / vf.length;
+      [[mr, COL.sky], [mf, COL.rose]].forEach(([m, c]) => {
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(xv(m), padT); ctx.lineTo(xv(m), padT + ih); ctx.stroke(); ctx.setLineDash([]);
+      });
+      ctx.textAlign = 'left'; ctx.fillText('nota baixa', padL, H - 5);
+      ctx.textAlign = 'right'; ctx.fillText('alta', W - padR, H - 5);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#e5e7eb';
+      ctx.fillText('Δ médias = ' + Math.abs(mr - mf).toFixed(1).replace('.', ','), W / 2, H - 5);
+    }
+    ctx.restore();
+  }
+
+  // ===========================================================================
+  // GRÁFICO DE PERDAS × COBERTURA
+  // ===========================================================================
+  function percentile(arr, p) {
+    const a = arr.slice().sort((x, y) => x - y);
+    return a[clamp(Math.floor(p * (a.length - 1)), 0, a.length - 1)];
+  }
+  function renderChart() {
+    const rect = chartCanvas.getBoundingClientRect();
+    const { W, H, dpr } = fit(chartCanvas, rect.width, rect.height);
+    const ctx = cctx;
+    ctx.save(); ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 40, r: 38, t: 10, b: 22 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    ctx.strokeStyle = 'rgba(31,41,55,.9)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) { const y = pad.t + (ih * i) / 4; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); }
+
+    const h = gan.hist, n = h.dLoss.length;
+    ctx.font = '10px "JetBrains Mono", monospace';
+    if (n < 3) {
+      ctx.fillStyle = '#6b7280'; ctx.textAlign = 'center';
+      ctx.fillText('As curvas aparecem depois de 15 iterações (aumente a velocidade)', W / 2, H / 2);
+      ctx.restore(); return;
+    }
+    const all = h.dLoss.concat(h.gLoss);
+    let lo = percentile(all, 0.03), hi = percentile(all, 0.97);
+    if (hi - lo < 0.2) { const m = (hi + lo) / 2; lo = m - 0.1; hi = m + 0.1; }
+    const padv = (hi - lo) * 0.08; lo -= padv; hi += padv;
+    const xAt = (i) => pad.l + (i / (n - 1)) * iw;
+    const yAt = (v) => pad.t + ih - ((clamp(v, lo, hi) - lo) / (hi - lo)) * ih;
+
+    const ref = S.cfg.loss === 'bce' ? 0.693 : 0;
+    if (ref > lo && ref < hi) {
+      ctx.strokeStyle = 'rgba(156,163,175,.55)'; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, yAt(ref)); ctx.lineTo(W - pad.r, yAt(ref)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#9ca3af'; ctx.textAlign = 'left';
+      ctx.fillText(S.cfg.loss === 'bce' ? '0,69 = chute' : '0', pad.l + 4, yAt(ref) - 3);
+    }
+    const line = (arr, color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = 0; i < n; i++) i ? ctx.lineTo(xAt(i), yAt(arr[i])) : ctx.moveTo(xAt(i), yAt(arr[i]));
+      ctx.stroke();
+    };
+    line(h.dLoss, COL.amber); line(h.gLoss, COL.rose);
+
+    const q = S.qualHist;
+    if (q.length > 1) {
+      const firstStep = gan.step - (n - 1) * 5;
+      ctx.strokeStyle = COL.emerald; ctx.lineWidth = 2.2; ctx.setLineDash([6, 3]); ctx.beginPath();
+      let started = false;
+      q.forEach((p) => {
+        const idx = (p.s - firstStep) / 5;
+        if (idx < 0) return;
+        const x = pad.l + (idx / (n - 1)) * iw, y = pad.t + ih - clamp(p.cov, 0, 1) * ih;
+        started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true;
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.fillStyle = '#9ca3af'; ctx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) { const v = hi - ((hi - lo) * i) / 4; ctx.fillText(v.toFixed(Math.abs(hi - lo) < 3 ? 2 : 1), pad.l - 5, pad.t + (ih * i) / 4 + 3); }
+    ctx.fillStyle = COL.emerald; ctx.textAlign = 'left';
+    for (let i = 0; i <= 4; i++) ctx.fillText((1 - i / 4).toFixed(2), W - pad.r + 5, pad.t + (ih * i) / 4 + 3);
+    ctx.fillStyle = '#6b7280'; ctx.textAlign = 'center';
+    const s0 = Math.max(0, gan.step - (n - 1) * 5);
+    ctx.fillText('iteração ' + s0, pad.l + 30, H - 6); ctx.fillText(String(gan.step), W - pad.r - 10, H - 6);
+    ctx.restore();
+  }
+
+  // ===========================================================================
+  // TELEMETRIA E DIAGNÓSTICO
+  // ===========================================================================
+  function setStatus(key, cls, title, icon, desc, remedy) {
+    if (S.statusKey === key) return;
+    S.statusKey = key;
+    const el = $('status');
+    el.className = 'status ' + cls;
+    el.innerHTML = `<h4><span>${icon}</span><span>${title}</span></h4><p>${desc}</p>`;
+    $('btnWeaken').classList.toggle('hidden', remedy !== 'weaken');
+    $('btnStrengthen').classList.toggle('hidden', remedy !== 'strengthen');
+  }
+
+  function updateTelemetry() {
+    const acc = gan.ema.acc;
+    $('mAcc').textContent = (acc * 100).toFixed(0) + '%';
+    $('bAcc').style.width = (acc * 100).toFixed(0) + '%';
+    $('hudStep').textContent = gan.step.toLocaleString('pt-BR');
+
+    const q = S.quality;
+    if (q) {
+      $('mPrec').textContent = (q.precision * 100).toFixed(0) + '%';
+      $('bPrec').style.width = (q.precision * 100).toFixed(0) + '%';
+      $('mCov').textContent = (q.coverage * 100).toFixed(0) + '%';
+      $('bCov').style.width = (q.coverage * 100).toFixed(0) + '%';
+    }
+    const st = gan.step, w = S.cfg.loss === 'wgan';
+    if (st < 120 || !q) {
+      setStatus('start', 'st-gray', 'Início do treino', '⏳', 'Poucas iterações até aqui: o gerador ainda produz quase só lixo e o discriminador chuta ao acaso [L p.97]. Suba a velocidade para o treino avançar mais rápido.', false);
+    } else if (!w && acc >= 0.8) {
+      setStatus('dom', 'st-rose', 'Discriminador dominando', '⚠', 'O discriminador separa real de falso com folga: o sinal da perda fica fraco para o gerador melhorar [L p.110]. Remédios do livro: mais Dropout, menor taxa do discriminador, menos filtros, ruído nos rótulos.', 'weaken');
+    } else if (q.coverage < 0.55 && st > 300) {
+      setStatus(w ? 'cov-w' : 'collapse', 'st-amber', w ? 'Ainda cobrindo poucos modos' : 'Possível colapso de modo', w ? '🌱' : '🌫',
+        w ? 'O critic ainda está pegando o jeito. A perda de Wasserstein costuma levar a uma cobertura maior com mais iterações [L p.113].'
+          : 'O gerador cobre poucos grupos: achou saídas que enganam o discriminador e deixou de diversificar [L p.111–112]. Remédio do livro: fortalecer o discriminador, reduzir a taxa das duas redes, aumentar o lote.', w ? false : 'strengthen');
+    } else if (q.precision > 0.6 && q.coverage > 0.6 && acc < 0.75) {
+      setStatus(w ? 'ok-w' : 'ok', 'st-em', w ? 'Treino estável e convergente' : 'Equilíbrio saudável', '✓',
+        w ? 'A perda do critic é estável e a qualidade acompanha: sem sinais de colapso de modo, como na Fig 4-15 [L p.121–122].'
+          : 'Os falsos caem sobre os dados reais e cobrem os grupos. O discriminador acerta pouco acima do acaso: o jogo está equilibrado [L p.108].', false);
+    } else {
+      setStatus('fight', 'st-sky', 'Em disputa', '⚔', 'As duas redes ainda se ajustam uma à outra. Observe a precisão e a cobertura subirem.', false);
+    }
+  }
+
+  function computeQuality() {
+    S.quality = gan.qualityMetrics(S.label);
+    const stride = gan.step < 400 ? 20 : 100;
+    if (gan.step - S.lastQualStep >= stride) {
+      S.qualHist.push({ s: gan.step, cov: S.quality.coverage, prec: S.quality.precision });
+      if (S.qualHist.length > 90) S.qualHist.shift();
+      S.lastQualStep = gan.step;
+    }
+  }
+
+  // ===========================================================================
+  // LOOP PRINCIPAL
+  // ===========================================================================
+  let hasError = false;
+  function loop(now) {
+    try {
+      const dt = Math.min(50, S.lastNow ? now - S.lastNow : 16);
+      S.lastNow = now;
+      S.frame++;
+      const phased = S.speed < 3;
+
+      if (phased) {
+        advancePhases(dt);
+      } else if (S.playing) {
+        const t0 = performance.now();
+        if (S.speed === 3) { if (S.frame % 4 === 0) gan.trainIteration(); }
+        else {
+          const budget = S.speed === 4 ? 12 : 40;
+          let it = 0;
+          do { gan.trainIteration(); it++; } while (performance.now() - t0 < budget && it < 300);
+        }
+        S.dirty = true;
+      }
+      if (S.playing) $('btnPlay').classList.remove('pulse');
+
+      const fake = displayFake();
+      recordTrail(S.live);
+      if (phased) {
+        if (S.dirty) { updateHeatmap(S.live); S.dirty = false; }
+      } else if (S.dirty && (S.frame % 3 === 0 || !S.playing)) {
+        updateHeatmap(S.live);
+        if (!S.playing) S.dirty = false;
+      }
+      if ((S.playing && S.frame % 12 === 0) || (S.dirty && !S.playing) || !S.quality) computeQuality();
+
+      updatePhaseUI();
+      renderData(fake);
+      if (S.frame % 3 === 0) { renderZ(); renderHist(S.live); renderChart(); updateTelemetry(); }
+    } catch (err) {
+      if (!hasError) { hasError = true; console.error(err); showToast('Erro interno: ' + err.message); }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // Início
+  Object.assign(S.cfg, STEPS[0].cfg);
+  S.speed = STEPS[0].speed;
+  buildGan(Object.assign({}, STEPS[0].hp));
+  syncUI(); renderCaption();
+  window.addEventListener('load', () => requestAnimationFrame(loop));
+})();
+</script>
+</body>
+</html>

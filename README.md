@@ -9,7 +9,7 @@ Each group has its own section in the sidebar and fills it in after presenting:
 | 2 | Small Language Model | `content/small-language-model/` | published |
 | 3 | LLMs in Production | `content/llms-in-production/` | published |
 | 4 | Agentic Coding | `content/agentic-coding/` | published (Ch. 1–11) |
-| 5 | Generative Deep Learning | `content/generative-deep-learning/` | published (Ch. 1–8 + interactive demos) |
+| 5 | Generative Deep Learning | `content/generative-deep-learning/` | published |
 
 The **Large Language Model** section follows Sebastian Raschka's *Build a Large Language
 Model (From Scratch)*: theory for chapters 1 to 3 (based on the presentation slides) and the

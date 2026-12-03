@@ -7,7 +7,7 @@ after presenting. `large-language-model`, `small-language-model`, `llms-in-produ
 Amazon SageMaker), `agentic-coding` (Ch. 1–11) and `generative-deep-learning` (Ch. 1–8) have content so far;
 a group section with no `children` and no `markdown` renders "Content coming soon."
 `generative-deep-learning/demos/*.html` are standalone interactive pages (in Portuguese, Tailwind via CDN
-in the VAE and diffusion labs) embedded with an `<iframe>` whose `src` is relative to the site root; keep them as-is.
+in the VAE and diffusion labs; the GAN lab trains a real network in plain JS) embedded with an `<iframe>` whose `src` is relative to the site root; keep them as-is.
 Each group's files live under `content/<group-slug>/`.
 Everything (content, UI strings, slugs, file names) is in **English**. The notebooks the
 practice pages come from are in Portuguese, so code identifiers, string literals and

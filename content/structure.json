@@ -635,7 +635,7 @@
     {
       "name": "Generative Deep Learning",
       "slug": "generative-deep-learning",
-      "description": "Generative models with deep learning, following David Foster's Generative Deep Learning (2nd ed.): the foundations of generative modeling and deep learning, then the six families of generative models (VAEs, GANs, autoregressive models, normalizing flows, energy-based models and diffusion models), with the group's training results and three interactive demos.",
+      "description": "Generative models with deep learning, following David Foster's Generative Deep Learning (2nd ed.): the foundations of generative modeling and deep learning, then the six families of generative models (VAEs, GANs, autoregressive models, normalizing flows, energy-based models and diffusion models), with the group's training results and four interactive demos.",
       "children": [
         {
           "name": "Theory",
@@ -715,13 +715,19 @@
         {
           "name": "Interactive demos",
           "slug": "demos",
-          "description": "Three browser demos the group built for the presentation: a latent space lab comparing a plain autoencoder with a VAE, a seminar that animates RealNVP, GLOW and FFJORD, and a diffusion lab covering noising, DDIM sampling, the U-Net and the group's training run.",
+          "description": "Four browser demos the group built for the presentation: a latent space lab comparing a plain autoencoder with a VAE, a GAN that trains live in the browser, a seminar that animates RealNVP, GLOW and FFJORD, and a diffusion lab covering noising, DDIM sampling, the U-Net and the group's training run.",
           "children": [
             {
               "name": "VAE latent space lab",
               "slug": "vae-lab",
               "description": "Autoencoder vs. VAE on six Fashion-MNIST classes: the β tug of war, posterior collapse, the reparameterization trick and A → B morphing, with a live decoder.",
               "markdown": "generative-deep-learning/demos/vae-lab.md"
+            },
+            {
+              "name": "GAN lab",
+              "slug": "gan-lab",
+              "description": "A GAN trained live in the browser on 2D points: the four phases of alternating training, a discriminator that dominates, mode collapse, the misleading loss, Wasserstein + gradient penalty and a conditional GAN, in an 8-step guided tour.",
+              "markdown": "generative-deep-learning/demos/gan-lab.md"
             },
             {
               "name": "Normalizing flows seminar",
