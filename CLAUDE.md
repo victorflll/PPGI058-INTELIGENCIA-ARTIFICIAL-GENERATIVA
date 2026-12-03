@@ -4,7 +4,7 @@ Static, **zero-build** class wiki for *Generative AI* (PPGI058 · IC / UFAL).
 Each top-level section is one **group's topic** (Large Language Model, Small Language Model,
 LLMs in Production, Agentic Coding, Generative Deep Learning); groups fill in their own section
 after presenting. `large-language-model`, `small-language-model`, `llms-in-production` (local LLMs and
-Amazon SageMaker), `agentic-coding` (Ch. 1–11) and `generative-deep-learning` (Ch. 1–8) have content so far;
+Amazon SageMaker), `agentic-coding` and `generative-deep-learning` (Ch. 1–8) have content so far;
 a group section with no `children` and no `markdown` renders "Content coming soon."
 `generative-deep-learning/demos/*.html` are standalone interactive pages (in Portuguese, Tailwind via CDN
 in the VAE and diffusion labs; the GAN lab trains a real network in plain JS) embedded with an `<iframe>` whose `src` is relative to the site root; keep them as-is.
